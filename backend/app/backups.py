@@ -279,9 +279,16 @@ class DatabaseBackupManager:
             dest = encrypted_path
             _append_log(f"Backup created: {filename}")
         except subprocess.CalledProcessError as exc:
-            err = exc.stderr.decode() if exc.stderr else str(exc)
+            err = exc.stderr.decode(errors="replace") if exc.stderr else str(exc)
+            dest.unlink(missing_ok=True)
             _append_log(f"Backup failed: {filename} -> {err}")
             raise RuntimeError(f"pg_dump failed: {err}") from exc
+        except Exception as exc:
+            dest.unlink(missing_ok=True)
+            _append_log(f"Backup failed: {filename} -> {exc}")
+            if isinstance(exc, RuntimeError):
+                raise
+            raise RuntimeError(f"backup encryption failed: {exc}") from exc
         record = BackupRecord(
             name=filename,
             path=dest,

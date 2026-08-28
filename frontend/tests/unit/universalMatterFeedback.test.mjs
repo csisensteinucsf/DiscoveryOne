@@ -124,3 +124,9 @@ test('custodian directory names highlight and details expose profile editing', (
     assert.match(editor, new RegExp('<RequiredFieldLabel>' + label + '<\\/RequiredFieldLabel>'))
   }
 })
+test('backup failures display the backend error detail', () => {
+  const workflow = source('../../src/pages/useSystemBackupsWorkflow.js')
+
+  assert.match(workflow, /responseBody\?\.detail/)
+  assert.match(workflow, /Backup failed: \$\{err\?\.message/)
+})

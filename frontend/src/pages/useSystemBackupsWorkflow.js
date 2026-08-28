@@ -58,8 +58,9 @@ export function useSystemBackupsWorkflow({ apiBase, isSysAdmin }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      if (!res.ok) throw new Error(await res.text())
-      const data = await res.json()
+      const responseBody = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(responseBody?.detail || `Backup request failed (${res.status})`)
+      const data = responseBody
       const next = data?.backup_settings || payload
       setBackupSettings({
         automatic_enabled: next.automatic_enabled !== false,
@@ -92,8 +93,9 @@ export function useSystemBackupsWorkflow({ apiBase, isSysAdmin }) {
         credentials: 'include',
         body: JSON.stringify({ label: 'adhoc' }),
       })
-      if (!res.ok) throw new Error(await res.text())
-      const data = await res.json()
+      const responseBody = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(responseBody?.detail || `Backup request failed (${res.status})`)
+      const data = responseBody
       setBackupStatus(`Backup created: ${data.name}`)
       setLastBackup({
         name: data.name,
@@ -103,7 +105,7 @@ export function useSystemBackupsWorkflow({ apiBase, isSysAdmin }) {
       await loadBackups()
     } catch (err) {
       console.error(err)
-      setBackupStatus('Backup failed')
+      setBackupStatus(`Backup failed: ${err?.message || 'Unknown error'}`)
     }
   }
 
