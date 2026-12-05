@@ -196,6 +196,7 @@ export default function CaseDetail() {
   const [caseNamingMode, setCaseNamingMode] = useState('legal_case_name')
   const [defaultClosureNagDays, setDefaultClosureNagDays] = useState(180)
   const [esignProvider, setEsignProvider] = useState('none')
+  const [consentSendReady, setConsentSendReady] = useState(false)
   const [matterTypes, setMatterTypes] = useState([])
   const [ticketCategories, setTicketCategories] = useState(() => REQUEST_TICKET_CATEGORIES)
   const userRole = user?.role || (user?.is_admin ? 'sys_admin' : 'analyst')
@@ -260,6 +261,7 @@ export default function CaseDetail() {
         setCaseNamingMode(normalizeCaseNamingMode(data?.case_naming?.mode))
         setDefaultClosureNagDays(Number(data?.case_closure?.default_nag_days) || 180)
         setEsignProvider(normalizeEsignProvider(data?.integrations?.providers?.esign_provider))
+        setConsentSendReady(data?.integrations?.capabilities?.send_consent === true)
         setMatterTypes(Array.isArray(data?.matter_types) ? data.matter_types : [])
       })
       .catch(() => {
@@ -272,6 +274,7 @@ export default function CaseDetail() {
           setCaseNamingMode(normalizeCaseNamingMode(null))
           setDefaultClosureNagDays(180)
           setEsignProvider('none')
+          setConsentSendReady(false)
         }
       })
     return () => { alive = false }
@@ -465,6 +468,7 @@ export default function CaseDetail() {
     setReminderEditor,
     openReminderListModal,
     openSendNtp,
+    openSendNtpForHold,
     pickNextReminder,
   } = useCaseDetailNtpWorkflow({
     apiBase,
@@ -715,6 +719,7 @@ export default function CaseDetail() {
     loadSlaStatus,
     setCaseData,
     esignDisplayName,
+      consentSendReady,
   })
   useCaseDetailBootstrap({
     apiBase,
@@ -1043,6 +1048,8 @@ export default function CaseDetail() {
                   showToast={showToast}
                   onHoldDataChanged={refreshHoldDerivedViews}
                   initialHoldId={linkedHoldId}
+                  onSendNtp={isTech ? undefined : openSendNtpForHold}
+                  ntpBusy={ntpHoldsLoading || sendingNtp}
                 />
               ) : (
                 <CaseDetailPreservationDetailTab
@@ -1125,6 +1132,7 @@ export default function CaseDetail() {
           {!isTech && (activeTab === 'documentation') && (
             <CaseDetailDocumentationTab
               isRequestor={isRequestor}
+              consentSendReady={consentSendReady}
               custodians={custodians}
               setShowConsentModal={setShowConsentModal}
               consentsLoading={consentsLoading}
@@ -1333,7 +1341,7 @@ export default function CaseDetail() {
         editorPrimaryReminder={editorPrimaryReminder}
       />
       <CaseDetailConsentModal
-        open={showConsentModal && !isRequestor}
+        open={showConsentModal && !isRequestor && consentSendReady}
         onClose={() => setShowConsentModal(false)}
         consentFormInline={consentFormInline}
         setConsentFormInline={setConsentFormInline}
@@ -1379,7 +1387,7 @@ export default function CaseDetail() {
         defaultClosureNagDays={defaultClosureNagDays}
         matterTypes={matterTypes}
       />
-      <CustodianProfileModal apiBase={apiBase} custodian={profileCustodian} onClose={() => setProfileCustodian(null)} />
+      <CustodianProfileModal apiBase={apiBase} custodian={profileCustodian} onClose={() => setProfileCustodian(null)} onSaved={reloadCustodians} />
       <CaseDetailCustodianEntryModals
         showCustodianModal={showCustodianModal}
         custodianModalMode={custodianModalMode}

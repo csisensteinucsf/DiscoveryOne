@@ -102,7 +102,7 @@ def test_non_admin_self_edit_allows_profile_fields_but_not_password(db_session):
         )
 
     assert exc.value.status_code == 403
-    assert "Self-service password changes are disabled" in exc.value.detail
+    assert "Only system administrators can change their own passwords" in exc.value.detail
 
 
 def test_sys_admin_can_reset_other_local_account_password(db_session, monkeypatch):
@@ -131,13 +131,14 @@ def test_sys_admin_can_reset_other_local_account_password(db_session, monkeypatc
     assert target.password_hash != original_hash
 
 
-def test_self_password_reset_endpoint_is_disabled(db_session):
+@pytest.mark.parametrize("role", ["analyst", "requestor", "tech", "tester"])
+def test_non_admin_self_password_reset_endpoint_is_disabled(db_session, role):
     actor = _create_user(
         db_session,
-        role="sys_admin",
-        email="admin@example.com",
-        is_admin=True,
+        role=role,
+        email="user@example.com",
     )
+    original_hash = actor.password_hash
 
     with pytest.raises(HTTPException) as exc:
         users.reset_password(
@@ -148,7 +149,8 @@ def test_self_password_reset_endpoint_is_disabled(db_session):
         )
 
     assert exc.value.status_code == 403
-    assert "Self-service password changes are disabled" in exc.value.detail
+    assert exc.value.detail == "Admin privileges required"
+    assert actor.password_hash == original_hash
 
 
 def test_public_self_service_password_reset_endpoints_are_disabled():

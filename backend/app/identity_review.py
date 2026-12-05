@@ -9,7 +9,7 @@ from typing import Any, Optional
 import httpx
 
 from .safe_log import debug_suppressed as _debug_suppressed
-from .ai_config import ai_client_config, ai_configured, ai_feature_enabled, ai_headers
+from .ai_config import ai_client_config, ai_configured, ai_feature_enabled, ai_headers, ai_integration_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +17,9 @@ _PLACEHOLDER_EMAILS = {"noemail", "unmatched"}
 
 
 def is_name_email_review_enabled() -> bool:
-    return ai_feature_enabled("name_email_review_enabled", "CUSTODIAN_NAME_EMAIL_REVIEW_ENABLED", default=True)
+    return ai_integration_enabled() and ai_feature_enabled(
+        "name_email_review_enabled", "CUSTODIAN_NAME_EMAIL_REVIEW_ENABLED", default=True
+    )
 
 
 def is_name_email_ai_enabled() -> bool:

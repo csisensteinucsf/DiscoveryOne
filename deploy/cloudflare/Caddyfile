@@ -1,0 +1,77 @@
+{
+    default_sni localhost
+    auto_https disable_redirects
+    servers :443 {
+        protocols h1 h2
+    }
+    servers :8443 {
+        protocols h1 h2
+    }
+}
+
+(discoveryone_headers) {
+    encode zstd gzip
+    header {
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        Alt-Svc "clear"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+        Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+        Cross-Origin-Opener-Policy "same-origin"
+        Cross-Origin-Embedder-Policy "require-corp"
+        Cross-Origin-Resource-Policy "same-site"
+        X-Permitted-Cross-Domain-Policies "none"
+    }
+}
+
+(discoveryone_frontend) {
+    @static_assets path /assets/*
+    header @static_assets Cache-Control "public, max-age=31536000, immutable"
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+}
+
+# Existing LAN entry point, published on HTTPS_PORT (48080 by default).
+# Do not trust a caller-supplied Cloudflare client-IP header on this listener.
+:443 {
+    tls {
+        issuer internal
+        on_demand
+    }
+    import discoveryone_headers
+    @api path /api* /docs* /openapi.json
+    handle @api {
+        reverse_proxy backend:8000 {
+            header_up X-Health-Secret {env.HEALTHCHECK_SECRET}
+        }
+    }
+    import discoveryone_frontend
+}
+
+# Container-network-only entry point. Do not publish port 8443 on the NAS.
+# Cloudflared verifies this certificate using the exported public Caddy root CA.
+https://d1.csjsecurity.com:8443 {
+    tls internal
+    import discoveryone_headers
+
+    # Cloudflare supplies this header. Keep this listener behind the tunnel.
+    @missing_client_ip not header CF-Connecting-IP *
+    respond @missing_client_ip "Cloudflare client IP required" 403
+
+    @api path /api* /docs* /openapi.json
+    handle @api {
+        reverse_proxy backend:8000 {
+            # Replace the incoming forwarded-IP chain with Cloudflare's client IP.
+            header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+            header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+            header_up X-Forwarded-Proto https
+            header_up X-Health-Secret {env.HEALTHCHECK_SECRET}
+        }
+    }
+    import discoveryone_frontend
+}

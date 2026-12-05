@@ -14,16 +14,12 @@ export default function SystemClamavPanel({
   }
 
   return (
-    <div className="card" style={{ marginBottom: 16, display: 'grid', gap: 16 }}>
+    <div className="card system-settings-panel" style={{ marginBottom: 16, display: 'grid', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <div>
           <div style={titleStyle}>ClamAV Monitor</div>
-          <p style={{ color: 'var(--muted,#6b7280)', margin: '4px 0 0' }}>
-            Shows scanner health and upload scan activity for the past {clamavMonitor?.days || 30} days.
-          </p>
-          <p style={{ color: 'var(--muted,#6b7280)', margin: '4px 0 0', fontSize: 13 }}>
-            Processed-file counts are tracked from the scan audit rollout forward; malicious detections include existing alert history.
-          </p>
+
+
         </div>
         <button className="btn ghost" onClick={loadClamavMonitor} disabled={clamavLoading}>
           {clamavLoading ? 'Refreshing' : 'Refresh'}

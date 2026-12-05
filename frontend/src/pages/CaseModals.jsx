@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Modal from '../components/Modal.jsx'
+import TemplateSelect from '../components/TemplateSelect.jsx'
 import RequiredFieldLabel from '../components/RequiredFieldLabel.jsx'
 import CaseCustomFieldsEditor from './CaseCustomFieldsEditor.jsx'
 import { findInvalidFormControls, findMissingRequiredControls } from './casesUtils.js'
@@ -94,7 +95,7 @@ export function CaseEditorModal({
         {!editingId && (
           <label>
             New Matter Template
-            <select
+            <TemplateSelect templateType="matter"
               className="input"
               value={form.case_template_id || ''}
               onChange={event => onTemplateChange?.(event.target.value)}
@@ -103,7 +104,7 @@ export function CaseEditorModal({
               {caseTemplates.map(template => (
                 <option key={template.id} value={template.id}>{template.name}</option>
               ))}
-            </select>
+            </TemplateSelect>
             <small style={{ color: 'var(--muted,#6b7280)' }}>
               {selectedTemplate?.description || 'Templates apply organization-approved defaults and control which fields are shown or required.'}
             </small>

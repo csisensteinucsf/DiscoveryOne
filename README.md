@@ -22,6 +22,12 @@ Internal eDiscovery workspace that tracks matters, custodians, holds, NTP/consen
 - `caddy` – Serves the built SPA and proxies `/api` to the backend over TLS.
 
 ## Quick start (Docker Compose)
+For a QNAP/NAS deployment at `d1.csjsecurity.com` using an outbound Cloudflare
+Tunnel, see [NAS + Cloudflare deployment](docs/nas-cloudflare.md). The default
+Compose file uses the `d1_nas` project and its persistent volumes, host networking
+for image builds, and MTU 1400 for application networks. The optional
+`docker-compose.cloudflare.yml` overlay adds the Cloudflare connector.
+
 1) Build and run: `docker compose up -d --build`
 2) Visit `https://localhost:48080`. On a fresh database, DiscoveryOne redirects to `/setup` so you can configure HTTPS/TLS, the public app URL, institution, logo, integration defaults, and first sys-admin account. The default certificate is self-signed, so the browser warning is expected on first run.
 
@@ -29,6 +35,7 @@ The default Compose stack is self-bootstrapping:
 - Postgres uses private Docker-network defaults unless overridden.
 - `SECRET_KEY`, `SETTINGS_ENCRYPTION_KEY`, and `BACKUP_ENCRYPTION_KEY` are generated on first backend startup and persisted in the `backend-data` volume.
 - Caddy listens on HTTPS host port `48080` by default to avoid colliding with NAS/admin interfaces and common app ports.
+- Caddy waits for the frontend asset build to finish. The `e2e` runner requires the `test` profile and does not start during normal deployment.
 
 Create a repo-root `.env` only when you want container bootstrap overrides:
 ```

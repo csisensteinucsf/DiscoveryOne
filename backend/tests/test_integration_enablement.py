@@ -127,6 +127,7 @@ def test_esignature_facade_requires_configured_provider(monkeypatch):
 def test_esignature_facade_wraps_provider_errors(monkeypatch):
     monkeypatch.setattr(esignature_provider, "_provider", lambda: "docusign")
     monkeypatch.setattr(docusign_client, "docusign_enabled", lambda: True)
+    monkeypatch.setattr(docusign_client, "docusign_ready", lambda: True)
 
     def fail(_envelope_id):
         raise docusign_client.DocuSignError("provider failed")

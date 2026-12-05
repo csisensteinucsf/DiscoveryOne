@@ -39,56 +39,61 @@ export default function SystemUserModal({
         )}
       >
         <form id="system-user-form" className="form-grid" onSubmit={event => { event.preventDefault(); saveUser() }}>
+          {editingId === user?.id && canManageUsers && (
+            <p className="form-help" style={{ gridColumn: '1 / -1' }}>
+              Changing your password signs you out of all sessions. You will need to sign in again.
+            </p>
+          )}
           {editingSeedAdmin ? (
             <>
-              <label>Name<input value={ADMIN_USERNAME} readOnly /></label>
-              <label><RequiredFieldLabel>Password</RequiredFieldLabel><input type="password" value={form.password} onChange={e=>setForm({...form, password:e.target.value})} required /></label>
-              <label><RequiredFieldLabel>Confirm Password</RequiredFieldLabel><input type="password" value={form.confirm} onChange={e=>setForm({...form, confirm:e.target.value})} required /></label>
+              <label className="system-field">Name<input value={ADMIN_USERNAME} readOnly  className="input"/></label>
+              <label className="system-field"><RequiredFieldLabel>Password</RequiredFieldLabel><input type="password" value={form.password} onChange={e=>setForm({...form, password:e.target.value})} required  className="input"/></label>
+              <label className="system-field"><RequiredFieldLabel>Confirm Password</RequiredFieldLabel><input type="password" value={form.confirm} onChange={e=>setForm({...form, confirm:e.target.value})} required  className="input"/></label>
             </>
           ) : (
             <>
-              <label><RequiredFieldLabel>First Name</RequiredFieldLabel><input value={form.first_name} onChange={e=>setForm({...form, first_name:e.target.value})} required /></label>
-              <label><RequiredFieldLabel>Last Name</RequiredFieldLabel><input value={form.last_name} onChange={e=>setForm({...form, last_name:e.target.value})} required /></label>
+              <label className="system-field"><RequiredFieldLabel>First Name</RequiredFieldLabel><input value={form.first_name} onChange={e=>setForm({...form, first_name:e.target.value})} required  className="input"/></label>
+              <label className="system-field"><RequiredFieldLabel>Last Name</RequiredFieldLabel><input value={form.last_name} onChange={e=>setForm({...form, last_name:e.target.value})} required  className="input"/></label>
               {(!ssoEnabled || editingId || form.local_auth_only) ? (
                 <>
-                  <label><RequiredFieldLabel required={passwordRequired}>Password</RequiredFieldLabel><input type="password" value={form.password} onChange={e=>setForm({...form, password:e.target.value})} required={passwordRequired} /></label>
-                  <label><RequiredFieldLabel required={passwordRequired}>Confirm Password</RequiredFieldLabel><input type="password" value={form.confirm} onChange={e=>setForm({...form, confirm:e.target.value})} required={passwordRequired} /></label>
+                  <label className="system-field"><RequiredFieldLabel required={passwordRequired}>Password</RequiredFieldLabel><input type="password" value={form.password} onChange={e=>setForm({...form, password:e.target.value})} required={passwordRequired}  className="input"/></label>
+                  <label className="system-field"><RequiredFieldLabel required={passwordRequired}>Confirm Password</RequiredFieldLabel><input type="password" value={form.confirm} onChange={e=>setForm({...form, confirm:e.target.value})} required={passwordRequired}  className="input"/></label>
                 </>
               ) : (
                 <div className="local-auth-toggle__help" style={{ gridColumn: '1 / -1' }}>
                   New users sign in with {ssoDisplayName}. No DiscoveryOne password is needed.
                 </div>
               )}
-              <label><RequiredFieldLabel required={!editingSelfOnly}>Email</RequiredFieldLabel><input type="email" value={form.email} onChange={e=>setForm({...form, email:e.target.value})} placeholder="user@domain" required={!editingSelfOnly} disabled={!canManageUsers} /></label>
+              <label className="system-field"><RequiredFieldLabel required={!editingSelfOnly}>Email</RequiredFieldLabel><input type="email" value={form.email} onChange={e=>setForm({...form, email:e.target.value})} placeholder="user@domain" required={!editingSelfOnly} disabled={!canManageUsers}  className="input"/></label>
               {!isRequestor && (
                 <>
-                  <label>Role
-                    <select value={form.role} onChange={e=>setForm({...form, role:e.target.value})} disabled={!canManageUsers}>
+                  <label className="system-field">Role
+                    <select value={form.role} onChange={e=>setForm({...form, role:e.target.value})} disabled={!canManageUsers} className="input">
                       {ROLE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </label>
-                  <label><RequiredFieldLabel required={employeeIdRequired}>{employeeIdLabel}</RequiredFieldLabel>
+                  <label className="system-field"><RequiredFieldLabel required={employeeIdRequired}>{employeeIdLabel}</RequiredFieldLabel>
                     <input
                       value={form.employee_id}
                       onChange={e=>setForm({...form, employee_id:e.target.value})}
                       placeholder={`Enter ${employeeIdLabel}`}
                       required={employeeIdRequired}
-                    />
+                     className="input"/>
                     <span className="form-help">Needed for analyst and system-admin ticket workflows.</span>
                   </label>
-                  <label><RequiredFieldLabel required={groupRequired}>Group / Department</RequiredFieldLabel>
+                  <label className="system-field"><RequiredFieldLabel required={groupRequired}>Group / Department</RequiredFieldLabel>
                     <input
                       value={form.requestor_group}
                       onChange={e=>setForm({...form, requestor_group:e.target.value})}
                       placeholder={form.role === 'tech' ? 'a configured ticket workflow group' : 'Risk, HR, etc.'}
                       disabled={!canManageUsers}
                       required={groupRequired}
-                    />
+                     className="input"/>
                   </label>
                   {editingId && canManageUsers && (
                     <>
                       <div className="local-auth-toggle" style={{ gridColumn: '1 / -1' }}>
-                        <label className="local-auth-toggle__label">
+                        <label className="local-auth-toggle__label system-toggle-field">
                           <input
                             type="checkbox"
                             checked={!!form.local_auth_only}
@@ -101,7 +106,7 @@ export default function SystemUserModal({
                         </div>
                       </div>
                       <div className="local-auth-toggle" style={{ gridColumn: '1 / -1' }}>
-                        <label className="local-auth-toggle__label">
+                        <label className="local-auth-toggle__label system-toggle-field">
                           <input
                             type="checkbox"
                             checked={form.is_active !== false}

@@ -110,12 +110,12 @@ export default function SystemIntegrationsPanel({
 
   return (
     <>
-      <div className="card integrations-hub">
+      <div className="card integrations-hub system-settings-panel">
         <header className="integrations-hub__header">
           <div>
             <span className="integrations-hub__eyebrow">Connected systems</span>
             <h2>Integrations</h2>
-            <p>Connect the services DiscoveryOne uses for identity, communication, preservation, legal workflows, and operations.</p>
+
           </div>
           <div className="integrations-hub__header-actions">
             <div className="integrations-hub__summary" aria-label="Integration summary">
@@ -130,14 +130,14 @@ export default function SystemIntegrationsPanel({
         </header>
 
         <div className="integrations-toolbar">
-          <label className="integrations-search">
+          <label className="integrations-search system-field">
             <Search size={18} aria-hidden="true" />
             <span className="sr-only">Search integrations</span>
-            <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search integrations" />
+            <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search integrations"  className="input"/>
           </label>
-          <label className="integrations-category-filter">
+          <label className="integrations-category-filter system-field">
             <span>Category</span>
-            <select value={category} onChange={event => setCategory(event.target.value)}>
+            <select value={category} onChange={event => setCategory(event.target.value)} className="input">
               {INTEGRATION_CATEGORIES.map(value => <option key={value} value={value}>{value}</option>)}
             </select>
           </label>

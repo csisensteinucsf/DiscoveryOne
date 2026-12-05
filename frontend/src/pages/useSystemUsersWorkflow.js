@@ -18,6 +18,7 @@ export function useSystemUsersWorkflow({
   apiBase,
   user,
   refreshUser,
+  logout,
   authConfig,
   showToast,
   canManageUsers,
@@ -289,6 +290,13 @@ export function useSystemUsersWorkflow({
     setUserSaveBusy(true)
     try {
       await saveUserRequest(apiBase, { editingId, payload })
+      if (editingId === user?.id && payload.password?.trim()) {
+        closeModal()
+        const loginPath = '/login?reason=password_changed'
+        const result = await logout(loginPath)
+        if (!result?.redirected) window.location.replace(loginPath)
+        return
+      }
       await loadUsers()
       await loadGroups()
       closeModal()
@@ -299,7 +307,7 @@ export function useSystemUsersWorkflow({
     } finally {
       setUserSaveBusy(false)
     }
-  }, [apiBase, canManageUsers, closeModal, editingId, editingSeedAdmin, employeeIdLabel, flash, form, isRequestor, loadGroups, loadUsers, ssoEnabled, refreshUser, showToast, user?.id, users])
+  }, [apiBase, canManageUsers, closeModal, editingId, editingSeedAdmin, employeeIdLabel, flash, form, isRequestor, loadGroups, loadUsers, logout, ssoEnabled, refreshUser, showToast, user?.id, users])
 
   const deleteUser = useCallback(async (id) => {
     if (!canManageUsers) return

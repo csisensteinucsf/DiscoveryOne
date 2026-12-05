@@ -40,7 +40,7 @@ export function useSystemNtpTemplates({
   const [ntpTemplates, setNtpTemplates] = useState([])
   const [ntpTemplatesLoading, setNtpTemplatesLoading] = useState(false)
   const [ntpGroupOptions, setNtpGroupOptions] = useState([])
-  const [ntpGroupInput, setNtpGroupInput] = useState('')
+  const [ntpSelectedGroup, setNtpSelectedGroup] = useState('')
   const [templateForm, setTemplateForm] = useState({ ...templateDefaults })
   const templateBodyRef = useRef(null)
   const templateSelectionRef = useRef(null)
@@ -49,19 +49,6 @@ export function useSystemNtpTemplates({
   const [showTemplateModal, setShowTemplateModal] = useState(false)
   const [templateSaving, setTemplateSaving] = useState(false)
   const [templateStatus, setTemplateStatus] = useState(null)
-
-  const addGroupOption = useCallback((value) => {
-    const norm = normalizeGroupValue(value)
-    if (!norm) return null
-    setNtpGroupOptions(prev => (prev.includes(norm) ? prev : [...prev, norm].sort()))
-    return norm
-  }, [normalizeGroupValue])
-
-  const addTemplateGroup = useCallback((value) => {
-    const norm = addGroupOption(value)
-    if (!norm) return
-    setTemplateForm(prev => (prev.groups.includes(norm) ? prev : { ...prev, groups: [...prev.groups, norm] }))
-  }, [addGroupOption])
 
   const captureTemplateSelection = useCallback(() => {
     try {
@@ -113,22 +100,12 @@ export function useSystemNtpTemplates({
     setTemplateForm(prev => ({ ...prev, groups: prev.groups.filter(g => g !== norm) }))
   }, [normalizeGroupValue])
 
-  const toggleTemplateGroupOption = useCallback((value) => {
-    const norm = normalizeGroupValue(value)
-    if (!norm) return
-    setTemplateForm(prev => (
-      prev.groups.includes(norm)
-        ? { ...prev, groups: prev.groups.filter(g => g !== norm) }
-        : { ...prev, groups: [...prev.groups, norm] }
-    ))
-    addGroupOption(norm)
-  }, [addGroupOption, normalizeGroupValue])
-
-  const handleAddGroupInput = useCallback(() => {
-    if (!ntpGroupInput.trim()) return
-    addTemplateGroup(ntpGroupInput)
-    setNtpGroupInput('')
-  }, [addTemplateGroup, ntpGroupInput])
+  const addSelectedTemplateGroup = useCallback(() => {
+    const norm = normalizeGroupValue(ntpSelectedGroup)
+    if (!canManageNtp || !ntpGroupOptions.includes(norm)) return
+    setTemplateForm(prev => (prev.groups.includes(norm) ? prev : { ...prev, groups: [...prev.groups, norm] }))
+    setNtpSelectedGroup('')
+  }, [canManageNtp, normalizeGroupValue, ntpGroupOptions, ntpSelectedGroup])
 
   const templateAccessible = useCallback((tpl) => {
     if (!tpl) return false
@@ -239,9 +216,10 @@ export function useSystemNtpTemplates({
       })
     }
     setTemplateStatus(null)
-    setNtpGroupInput('')
+    setNtpSelectedGroup('')
     setShowTemplateModal(true)
-  }, [canRequestorManageNtp, normalizeGroupValue, userGroup])
+    loadNtpGroups()
+  }, [canRequestorManageNtp, loadNtpGroups, normalizeGroupValue, userGroup])
 
   const copyTemplate = useCallback((tpl) => {
     if (!tpl) return
@@ -266,16 +244,17 @@ export function useSystemNtpTemplates({
       })
     }
     setTemplateStatus(null)
-    setNtpGroupInput('')
+    setNtpSelectedGroup('')
     setShowTemplateModal(true)
-  }, [canManageNtp, nextTemplateVersionName, normalizeGroupValue, userGroup])
+    loadNtpGroups()
+  }, [canManageNtp, loadNtpGroups, nextTemplateVersionName, normalizeGroupValue, userGroup])
 
   const closeTemplateModal = useCallback(() => {
     setShowTemplateModal(false)
     setEditingTemplate(null)
     setTemplateForm({ ...templateDefaults })
     setTemplateStatus(null)
-    setNtpGroupInput('')
+    setNtpSelectedGroup('')
   }, [])
 
   const saveTemplate = useCallback(async () => {
@@ -345,8 +324,8 @@ export function useSystemNtpTemplates({
     ntpTemplates,
     ntpTemplatesLoading,
     ntpGroupOptions,
-    ntpGroupInput,
-    setNtpGroupInput,
+    ntpSelectedGroup,
+    setNtpSelectedGroup,
     templateForm,
     setTemplateForm,
     templateBodyRef,
@@ -361,8 +340,7 @@ export function useSystemNtpTemplates({
     captureTemplateSelection,
     insertTemplateVariable,
     removeTemplateGroup,
-    toggleTemplateGroupOption,
-    handleAddGroupInput,
+    addSelectedTemplateGroup,
     templateAccessible,
     templateDeletable,
     loadTemplates,

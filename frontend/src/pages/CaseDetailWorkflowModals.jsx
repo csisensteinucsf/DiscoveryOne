@@ -1,7 +1,7 @@
 import Modal from '../components/Modal.jsx'
 import FileDropZone from '../components/FileDropZone.jsx'
 import RequiredFieldLabel from '../components/RequiredFieldLabel.jsx'
-import { Button, Field, Select, TextInput } from './caseDetailControls.jsx'
+import { ConsentButton as Button, Field, Select, TextInput } from './caseDetailControls.jsx'
 
 export function CaseDetailAddDocModal({
   open,

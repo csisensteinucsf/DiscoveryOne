@@ -16,6 +16,7 @@ export function useCaseDetailConsents({
   loadSlaStatus,
   setCaseData,
   esignDisplayName = 'e-signature provider',
+  consentSendReady = false,
 }) {
   const [showConsentModal, setShowConsentModal] = useState(false)
   const [consentSelection, setConsentSelection] = useState(new Set())
@@ -226,6 +227,10 @@ export function useCaseDetailConsents({
   }
 
   const sendSelectedConsents = async () => {
+    if (!consentSendReady) {
+      showToast('Enable and configure an e-signature integration before sending consent.', { variant: 'error' })
+      return
+    }
     if (!caseId) return
     const selectedIds = Array.from(consentSelection || []).map(Number).filter(Number.isFinite)
     const allowedSelectedIds = selectedIds.filter(id => {
@@ -289,6 +294,7 @@ export function useCaseDetailConsents({
   }
 
   const resendConsent = async (consent) => {
+    if (!consentSendReady) return
     if (!consent?.id) return
     setConsentActionBusy({ id: consent.id, type: 'resend' })
     try {
@@ -337,6 +343,7 @@ export function useCaseDetailConsents({
   }
 
   const voidConsent = async (consent) => {
+    if (!consentSendReady) return
     if (!consent?.id) return
     const reason = window.prompt('Enter a reason for voiding this request:', 'Cancelled') ?? null
     setConsentActionBusy({ id: consent.id, type: 'void' })

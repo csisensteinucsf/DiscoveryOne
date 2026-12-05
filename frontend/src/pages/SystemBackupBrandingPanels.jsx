@@ -33,11 +33,9 @@ export function SystemBackupsPanel({
   if (!isSysAdmin) return adminOnlyCard('Only system administrators can manage backups.')
 
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card system-settings-panel" style={{ marginBottom: 16 }}>
       <div style={titleStyle}>Database Backups</div>
-      <p style={{ color: 'var(--muted,#6b7280)' }}>
-        Automatic backups use the schedule stored in System settings and are encrypted on disk. Run an ad hoc snapshot before major changes or restore from an encrypted dump.
-      </p>
+
       {backupHealth?.warning && (
         <div
           style={{
@@ -52,10 +50,10 @@ export function SystemBackupsPanel({
           {backupHealth.warning}
         </div>
       )}
-      <div style={{ border: '1px solid var(--border,#e5e7eb)', borderRadius: 8, padding: 12, marginBottom: 16 }}>
+      <div style={{ marginBottom: 16 }} className="system-settings-section">
         <div style={{ fontWeight: 700, marginBottom: 8 }}>Backup Schedule</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontWeight: 700 }}>
+          <label  className="system-toggle-field">
             <input
               type="checkbox"
               checked={backupSettings?.automatic_enabled !== false}
@@ -64,12 +62,10 @@ export function SystemBackupsPanel({
             />
             <span>
               Run automatic backups
-              <span style={{ display: 'block', color: 'var(--muted,#6b7280)', fontSize: 13, fontWeight: 400, marginTop: 4 }}>
-                When enabled, the backend scheduler creates encrypted backups on the configured cadence.
-              </span>
+
             </span>
           </label>
-          <label style={{ display: 'block', fontWeight: 700 }}>
+          <label  className="system-field" title="How often scheduled backups should run. Changes apply to the next scheduler cycle.">
             Backup interval hours
             <input
               className="input"
@@ -79,13 +75,11 @@ export function SystemBackupsPanel({
               step="1"
               value={backupSettings?.interval_hours ?? 6}
               onChange={e => updateBackupSetting('interval_hours', e.target.value)}
-              style={{ marginTop: 6 }}
+
             />
-            <span style={{ display: 'block', color: 'var(--muted,#6b7280)', fontSize: 13, fontWeight: 400, marginTop: 4 }}>
-              How often scheduled backups should run. Changes apply to the next scheduler cycle.
-            </span>
+
           </label>
-          <label style={{ display: 'block', fontWeight: 700 }}>
+          <label  className="system-field">
             Retention hours
             <input
               className="input"
@@ -95,7 +89,7 @@ export function SystemBackupsPanel({
               step="1"
               value={backupSettings?.retention_hours ?? 48}
               onChange={e => updateBackupSetting('retention_hours', e.target.value)}
-              style={{ marginTop: 6 }}
+
             />
             <span style={{ display: 'block', color: 'var(--muted,#6b7280)', fontSize: 13, fontWeight: 400, marginTop: 4 }}>
               Backups older than this are removed after a successful backup run.
@@ -170,7 +164,7 @@ export function SystemBackupsPanel({
         </FileDropZone>
         <div style={{ marginTop: 12, maxWidth: 360 }}>
           <label style={{ display: 'block', marginBottom: 4 }}>Encryption Key</label>
-          <input type="password" value={restoreKey} onChange={(e) => setRestoreKey(e.target.value)} placeholder="Base64 key" />
+          <input type="password" value={restoreKey} onChange={(e) => setRestoreKey(e.target.value)} placeholder="Base64 key"  className="input"/>
           <small style={{ color: 'var(--muted,#6b7280)' }}>Leave blank to use the server-configured key.</small>
         </div>
       </div>
@@ -208,11 +202,11 @@ export function SystemBrandingPanel({
   const defaultLogoUrl = '/img/D1_Logo.png'
 
   return (
-    <div className="card">
+    <div className="card system-settings-panel">
       <div style={titleStyle}>Branding</div>
       <div style={labelStyle}>Brand Text</div>
       <div className="form-grid" style={{ marginBottom: 16 }}>
-        <label>
+        <label className="system-field">
           App Name
           <input
             className="input"
@@ -221,9 +215,9 @@ export function SystemBrandingPanel({
             disabled={!canManageBranding || brandingTextSaving}
             placeholder="DiscoveryOne"
           />
-          <small style={{ color: 'var(--muted,#6b7280)' }}>Shown in the app shell, login screen, browser title, and notification templates.</small>
+
         </label>
-        <label>
+        <label className="system-field">
           App Tagline
           <input
             className="input"
@@ -232,18 +226,16 @@ export function SystemBrandingPanel({
             disabled={!canManageBranding || brandingTextSaving}
             placeholder="eDiscovery Matter Manager"
           />
-          <small style={{ color: 'var(--muted,#6b7280)' }}>Shown under the app name in the sidebar.</small>
+
         </label>
       </div>
       <button className="btn secondary" onClick={saveBrandingText} disabled={!canManageBranding || brandingTextSaving}>
         {brandingTextSaving ? 'Saving Brand Text' : 'Save Brand Text'}
       </button>
       <div style={{ ...labelStyle, marginTop: 24 }}>Deployment Links</div>
-      <p style={{ color: 'var(--muted,#6b7280)', marginTop: 0 }}>
-        These settings control the public HTTPS links DiscoveryOne places in emails, SSO redirects, approvals, and workflow notifications. They are stored in System settings so the app does not require APP_BASE_URL or APP_ALLOWED_HOSTS values in the .env file.
-      </p>
+
       <div className="form-grid" style={{ marginBottom: 16 }}>
-        <label>
+        <label className="system-field">
           Public App URL
           <input
             className="input"
@@ -254,7 +246,7 @@ export function SystemBrandingPanel({
           />
           <small style={{ color: 'var(--muted,#6b7280)' }}>Must use HTTPS. This is the base URL used in generated links and redirects.</small>
         </label>
-        <label>
+        <label className="system-field">
           Allowed Hosts
           <input
             className="input"
@@ -294,7 +286,7 @@ export function SystemBrandingPanel({
         <div key="default-logo" style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:8 }}>
           <img src={defaultLogoUrl} alt="Default logo" style={{ height:60, objectFit:'contain' }} />
           <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-            <label>
+            <label className="system-toggle-field">
               <input type="radio" name="activeLogo" checked={!activeLogo} onChange={onResetLogo} disabled={!canManageBranding} />
               Default
             </label>
@@ -307,7 +299,7 @@ export function SystemBrandingPanel({
           <div key={l.id || l.filename} style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:8 }}>
             <img src={l.url} alt={l.name || 'Uploaded logo'} style={{ height:60, objectFit:'contain' }} />
             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-              <label><input type="radio" name="activeLogo" checked={activeLogo === l.id} onChange={() => onSelectLogo(l.id)} disabled={!canManageBranding} /> Selected</label>
+              <label className="system-toggle-field"><input type="radio" name="activeLogo" checked={activeLogo === l.id} onChange={() => onSelectLogo(l.id)} disabled={!canManageBranding} /> Selected</label>
               <button className="btn danger" onClick={() => onDeleteLogo(l.id)} disabled={!canManageBranding}>Delete</button>
             </div>
           </div>

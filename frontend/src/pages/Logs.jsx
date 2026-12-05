@@ -417,12 +417,13 @@ export default function Logs({ apiBase = "/api", caseId = null, embedded = false
   const [actorId, setActorId] = useState("");
   const [ipFilter, setIpFilter] = useState("");
   const [contains, setContains] = useState("");
+  const [exporting, setExporting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState("");
   const pages = Math.max(1, Math.ceil((total || 0) / perPage));
   const [matterFilter, setMatterFilter] = useState("");
 
-  const load = async (p = 1) => {
+  const load = async (p = 1, clearFilters = false) => {
     setErr(null);
     setLoading(true);
     try {
@@ -430,12 +431,14 @@ export default function Logs({ apiBase = "/api", caseId = null, embedded = false
         page: String(p),
         per_page: String(perPage),
       });
+      if (!clearFilters) {
       if (categoryFilter) params.append("category", categoryFilter);
       if (actionFilter.trim()) params.append("action", actionFilter.trim());
       if (actorId && Number(actorId) > 0) params.append("actor_id", String(Number(actorId)));
       if (ipFilter.trim()) params.append("ip", ipFilter.trim());
       if (contains.trim()) params.append("contains", contains.trim());
       if (matterFilter.trim()) params.append("case_query", matterFilter.trim());
+      }
 
       const endpoint = caseId ? `${apiBase}/logs/matter/${caseId}` : `${apiBase}/logs`;
       const res = await fetch(`${endpoint}?${params.toString()}`, { credentials: "include" });
@@ -453,9 +456,9 @@ export default function Logs({ apiBase = "/api", caseId = null, embedded = false
 
   useEffect(() => {
     load(1);
-    // initial load only
+    // Reload when navigating between matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [apiBase, caseId]);
 
   const items = useMemo(
     () =>
@@ -470,6 +473,37 @@ export default function Logs({ apiBase = "/api", caseId = null, embedded = false
       }),
     [rows]
   );
+
+  const exportMatterLogs = async () => {
+    if (!caseId || exporting) return;
+    setExporting(true);
+    setErr(null);
+    try {
+      const params = new URLSearchParams();
+      if (categoryFilter) params.set("category", categoryFilter);
+      if (actionFilter.trim()) params.set("action", actionFilter.trim());
+      if (actorId && Number(actorId) > 0) params.set("actor_id", String(Number(actorId)));
+      if (ipFilter.trim()) params.set("ip", ipFilter.trim());
+      if (contains.trim()) params.set("contains", contains.trim());
+      const response = await fetch(`${apiBase}/logs/matter/${caseId}/export?${params}`, { credentials: "include" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.detail || "Unable to export matter logs.");
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `matter-${caseId}-logs.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setErr(String(error));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const syncAudit = async () => {
     if (!canSyncAudit || syncing) return;
@@ -540,6 +574,7 @@ export default function Logs({ apiBase = "/api", caseId = null, embedded = false
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
           <button className="btn secondary" type="button" onClick={() => load(page)} disabled={loading}>Refresh</button>
+          {caseId && <button className="btn secondary" type="button" onClick={exportMatterLogs} disabled={loading || exporting} title="Export all matching matter log entries, across every page">{exporting ? "Exporting..." : "Export Matter Logs (CSV)"}</button>}
           {canSyncAudit && <button className="btn secondary" type="button" onClick={syncAudit} disabled={loading || syncing}>{syncing ? "Syncing audit" : "Sync Audit Log"}</button>}
           <button
             className="btn secondary"
@@ -551,7 +586,7 @@ export default function Logs({ apiBase = "/api", caseId = null, embedded = false
               setIpFilter("");
               setContains("");
               setMatterFilter("");
-              load(1);
+              load(1, true);
             }}
             disabled={loading}
           >

@@ -45,7 +45,7 @@ class DocuSignESignatureProviderAdapter:
     display_name = "DocuSign"
 
     def is_available(self) -> bool:
-        return docusign_client.docusign_enabled()
+        return docusign_client.docusign_ready()
 
     def send_consent_request(
         self,

@@ -18,6 +18,7 @@ from .integration_settings import (
 )
 from .catalog_defaults import default_preservation_sources, default_ticket_workflows
 from .case_naming_config import normalize_case_naming
+from .esignature_provider import esignature_ready
 
 THEMES = ["light", "dark", "system"]
 
@@ -652,6 +653,7 @@ def public_integration_config_summary() -> Dict[str, Any]:
             ),
         },
         "enabled": enabled,
+        "capabilities": {"send_consent": esignature_ready()},
     }
 
 

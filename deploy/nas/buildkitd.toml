@@ -1,0 +1,7 @@
+# Build steps share this builder container's MTU-1400 network namespace.
+# The builder itself uses d1_nas_build, never Docker's host network mode.
+[worker.oci]
+  networkMode = "host"
+  max-parallelism = 1
+  # Avoid relying on nested overlayfs support on QNAP's ZFS filesystem.
+  snapshotter = "native"

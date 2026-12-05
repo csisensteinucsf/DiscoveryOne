@@ -6,6 +6,8 @@ from collections import defaultdict
 from typing import Dict, Iterable, Optional, Union
 import hmac
 import ipaddress
+import re
+from urllib.parse import parse_qs
 
 from starlette import status as _status
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -268,6 +270,8 @@ class CSRFMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         path = request.url.path
         method = request.method.upper()
+        csrf_cookie = request.cookies.get(self.cookie_name)
+        request.state.csrf_token = csrf_cookie or secrets.token_urlsafe(32)
         has_session = bool(request.cookies.get(self.session_cookie))
         enforce = (
             has_session
@@ -275,16 +279,32 @@ class CSRFMiddleware(BaseHTTPMiddleware):
             and path not in self.skip_paths
         )
         if enforce:
-            cookie = request.cookies.get(self.cookie_name)
             header = request.headers.get(self.header_name)
-            if not cookie or not header or not hmac.compare_digest(cookie, header):
+            # The public ACK page uses a native HTML form, which cannot set a
+            # custom request header. Accept its hidden token only on ACK forms.
+            ack_path = re.fullmatch(r"/(?:api/)?ntp/ack/([A-Za-z0-9_-]{1,256})", path)
+            if (not header and method == "POST" and ack_path and ack_path.group(1) != "automate"
+                    and request.headers.get("content-type", "").split(";", 1)[0].strip().lower() == "application/x-www-form-urlencoded"):
+                body = await request.body()
+                if len(body) <= 4096:
+                    try:
+                        fields = parse_qs(body.decode("ascii"), keep_blank_values=True, max_num_fields=4)
+                        values = fields.get("_csrf_token", [])
+                        if len(values) == 1:
+                            header = values[0]
+                    except (UnicodeDecodeError, ValueError):
+                        pass
+            try:
+                valid = bool(csrf_cookie and header and hmac.compare_digest(csrf_cookie, header))
+            except (TypeError, ValueError):
+                valid = False
+            if not valid:
                 return Response(status_code=_status.HTTP_403_FORBIDDEN)
         response = await call_next(request)
-        if self.cookie_name not in request.cookies:
-            token = secrets.token_urlsafe(32)
+        if not csrf_cookie:
             response.set_cookie(
                 self.cookie_name,
-                token,
+                request.state.csrf_token,
                 httponly=False,
                 secure=True,
                 samesite=os.getenv("COOKIE_SAMESITE", "Strict"),

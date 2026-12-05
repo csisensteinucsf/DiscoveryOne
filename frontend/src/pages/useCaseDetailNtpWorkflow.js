@@ -187,8 +187,13 @@ export function useCaseDetailNtpWorkflow({
     emailNtpHistoryReport,
   } = useCaseDetailNtpHistory({ apiBase, caseId, caseHoldId: ntpHoldId, loadNtpReminders, showToast })
 
-  const openSendNtp = useCallback(() => {
-    const defaultTemplateId = ntpTemplates.find(t => t.is_default)?.id || ntpTemplates[0]?.id || null
+  const openSendNtp = useCallback((requestedHold = null) => {
+    // Existing toolbar callers pass a click event; only accept a hold record.
+    const targetHold = requestedHold?.id ? requestedHold : selectedNtpHold
+    if (targetHold) setNtpHoldId(targetHold.id)
+    setNtpSelection([])
+    if (requestedHold?.id) setLastNtpSend({ loading: false, error: null, data: null })
+    const defaultTemplateId = ntpTemplates.find(t => t.name === targetHold?.ntp_template_name)?.id || ntpTemplates.find(t => t.is_default)?.id || ntpTemplates[0]?.id || null
     const defaultReminderTemplateId =
       ntpTemplates.find(t => t.is_default_reminder)?.id ||
       (ntpTemplates.find(t => String(t?.name || '').toLowerCase().includes('reminder'))?.id || null)
@@ -202,11 +207,23 @@ export function useCaseDetailNtpWorkflow({
       ...NTP_VARIABLE_DEFAULTS,
       legal_case_name: caseData?.legal_case_name || '',
       claimant: caseData?.claimant || '',
-      reason: rememberedNtpReason(lastNtpSend?.data),
+      reason: requestedHold?.id ? '' : rememberedNtpReason(lastNtpSend?.data),
     })
     setNtpPreview({ loading: false, error: null, data: null })
     setShowSendNtpModal(true)
-  }, [caseData, lastNtpSend?.data, ntpTemplates, rememberedNtpReason])
+  }, [caseData, lastNtpSend?.data, ntpTemplates, rememberedNtpReason, selectedNtpHold])
+
+  const openSendNtpForHold = useCallback(async hold => {
+    if (isTech || !hold?.id) return
+    // Refresh membership so a hold edited in the workspace has current recipients.
+    const currentHolds = await loadNtpHolds()
+    const target = currentHolds.find(item => Number(item.id) === Number(hold.id))
+    if (!target) {
+      showToast('This hold is no longer active. Refresh the hold workspace.', { variant: 'error' })
+      return
+    }
+    openSendNtp(target)
+  }, [isTech, loadNtpHolds, openSendNtp, showToast])
 
   const closeSendNtp = useCallback(() => {
     setShowSendNtpModal(false)
@@ -439,6 +456,7 @@ export function useCaseDetailNtpWorkflow({
     setReminderEditor,
     openReminderListModal,
     openSendNtp,
+    openSendNtpForHold,
     pickNextReminder,
   }
 }

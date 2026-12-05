@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from . import models, preservation_provider, schemas
 from .audit import log_event
+from .preservation_templates import template_by_name
 from .auth import current_user as get_current_user
 from .case_source_holds import sync_hold_or_raise
 from .database import get_db
@@ -123,50 +124,33 @@ def _source_automation_ready(key: str) -> bool:
     return hold_source_automation_ready(normalized)
 
 
-def _legacy_source_status(custodian: models.Custodian, field: Optional[str]) -> str:
-    if not field:
-        return "not_started"
-    if bool(getattr(custodian, field + "_failed", False)):
-        return "failed"
-    if bool(getattr(custodian, field + "_pending", False)):
-        return "pending"
-    if bool(getattr(custodian, field, False)):
-        return "active"
-    if bool(getattr(custodian, field + "_released", False)):
-        return "released"
-    return "not_started"
-
-
-def _source_rows_for_custodian(custodian: models.Custodian) -> list[tuple[str, str, str]]:
-    rows: list[tuple[str, str, str]] = []
-    seen: set[str] = set()
-    custom_by_key = {
-        source_key(getattr(item, "source_key", "")): item
-        for item in (getattr(custodian, "custom_preservation", None) or [])
-    }
-    for key, field, label in configured_hold_catalog(enabled_only=True):
+def _initial_preservation_sources(hold: models.CaseHold) -> list[tuple[str, str, str]]:
+    plan = template_by_name(hold.preservation_template_name)
+    selected = {source_key(key) for key in (plan or {}).get("sources", [])}
+    rows = []
+    seen = set()
+    for key, _field, label in configured_hold_catalog(enabled_only=True):
         normalized = source_key(key)
-        if not normalized or normalized in seen:
-            continue
-        seen.add(normalized)
-        if field:
-            status = _legacy_source_status(custodian, field)
-        else:
-            custom = custom_by_key.get(normalized)
-            if custom is None:
-                status = "not_started"
-            elif bool(getattr(custom, "failed", False)):
-                status = "failed"
-            elif bool(getattr(custom, "pending", False)):
-                status = "pending"
-            elif bool(getattr(custom, "active", False)):
-                status = "active"
-            elif bool(getattr(custom, "released", False)):
-                status = "released"
-            else:
-                status = "not_started"
-        rows.append((normalized, label or normalized, status))
+        if normalized and normalized not in seen:
+            seen.add(normalized)
+            rows.append((normalized, label or normalized, "pending" if normalized in selected else "not_started"))
     return rows
+
+
+def _apply_preservation_plan(db: Session, hold: models.CaseHold) -> None:
+    """Queue untouched sources in this hold only; never copy aggregate statuses."""
+    for membership in hold.custodian_memberships or []:
+        existing = {row.source_key: row for row in membership.preservation_sources}
+        for key, label, status in _initial_preservation_sources(hold):
+            if status != "pending":
+                continue
+            row = existing.get(key)
+            if row is None:
+                db.add(models.HoldPreservationSource(hold_custodian_id=membership.id,
+                       source_key=key, source_label=label, status="pending"))
+            elif row.status == "not_started":
+                row.status = "pending"
+                db.add(row)
 
 
 def _create_membership(
@@ -188,18 +172,15 @@ def _create_membership(
     membership = models.HoldCustodian(
         hold_id=hold.id,
         custodian_id=custodian.id,
-        ntp_status=getattr(custodian, "ntp_status", None) or "not sent",
-        ntp_sent_at=getattr(custodian, "ntp_sent_at", None),
-        ntp_acknowledged_at=getattr(custodian, "ntp_acknowledged_at", None),
-        ntp_template_name=getattr(custodian, "ntp_template_name", None),
-        ntp_not_required_reason=getattr(custodian, "ntp_not_required_reason", None),
+        ntp_status="not sent",
+        ntp_template_name=hold.ntp_template_name,
         consent_status=getattr(custodian, "consent_status", None) or "not sent",
         consent_not_required_reason=getattr(custodian, "consent_not_required_reason", None),
     )
     db.add(membership)
     db.flush()
 
-    for key, label, status in _source_rows_for_custodian(custodian):
+    for key, label, status in _initial_preservation_sources(hold):
         db.add(
             models.HoldPreservationSource(
                 hold_custodian_id=membership.id,
@@ -361,6 +342,7 @@ def _serialize_hold(hold: models.CaseHold) -> dict:
         "sort_order": hold.sort_order,
         "ntp_template_name": hold.ntp_template_name,
         "preservation_template_name": hold.preservation_template_name,
+        "preservation_plan": template_by_name(hold.preservation_template_name),
         "created_at": hold.created_at,
         "updated_at": hold.updated_at,
         "closed_at": hold.closed_at,
@@ -416,6 +398,8 @@ def create_case_hold(
     user: models.User = Depends(get_current_user),
 ):
     _case_for_user(db, case_id, user, editable=True)
+    if payload.preservation_template_name and not template_by_name(payload.preservation_template_name):
+        raise HTTPException(422, "Preservation template not found")
     existing = db.query(models.CaseHold.name).filter(models.CaseHold.case_id == case_id).all()
     name = (payload.name or "").strip() or _next_hold_name([row[0] for row in existing])
     duplicate = (
@@ -466,6 +450,10 @@ def update_case_hold(
     _case_for_user(db, case_id, user, editable=True)
     hold = _hold_for_case(db, case_id, hold_id)
     fields = payload.model_fields_set
+    if ("preservation_template_name" in fields and payload.preservation_template_name
+            and payload.preservation_template_name != hold.preservation_template_name
+            and not template_by_name(payload.preservation_template_name)):
+        raise HTTPException(422, "Preservation template not found")
 
     if "name" in fields:
         name = (payload.name or "").strip()
@@ -487,6 +475,8 @@ def update_case_hold(
         if field in fields:
             value = getattr(payload, field)
             setattr(hold, field, value.strip() if isinstance(value, str) and value.strip() else None)
+    if "preservation_template_name" in fields and hold.preservation_template_name:
+        _apply_preservation_plan(db, hold)
     if "status" in fields and payload.status:
         hold.status = payload.status
         hold.closed_at = datetime.now(timezone.utc) if payload.status in {"released", "closed"} else None
@@ -586,6 +576,7 @@ def remove_hold_custodian(
     )
     if not membership:
         raise HTTPException(status_code=404, detail="Custodian is not assigned to this hold")
+    hold_name = membership.hold.name if membership.hold else None
     db.delete(membership)
     db.commit()
     log_event(
@@ -597,9 +588,8 @@ def remove_hold_custodian(
         details={
             "case_id": case_id,
             "hold_id": hold_id,
-            "hold_name": membership.hold.name if membership.hold else None,
+            "hold_name": hold_name,
             "custodian_id": custodian_id,
-            "changes": changes,
         },
         request=request,
     )

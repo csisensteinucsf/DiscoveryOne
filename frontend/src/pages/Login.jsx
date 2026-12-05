@@ -18,6 +18,7 @@ export default function Login({ apiBase }) {
   const loc = useLocation()
   const searchParams = useMemo(() => new URLSearchParams(loc.search), [loc.search])
   const expiredSession = searchParams.get('reason') === 'expired'
+  const passwordChanged = searchParams.get('reason') === 'password_changed'
   const ssoRegistrationPrompt = searchParams.get('sso_unregistered') === '1'
   const ssoRegistrationToken = searchParams.get('sso_registration_token') || ''
   const [showRegister, setShowRegister] = useState(searchParams.get('register') === '1')
@@ -146,6 +147,11 @@ export default function Login({ apiBase }) {
         {expiredSession && (
           <p role="status" aria-live="polite" className="auth-session-message">
             Your session expired. Sign in again to continue.
+          </p>
+        )}
+        {passwordChanged && (
+          <p role="status" aria-live="polite" className="auth-session-message">
+            Your password was updated. Sign in again to continue.
           </p>
         )}
         {ssoEnabled && !showPasswordForm && (

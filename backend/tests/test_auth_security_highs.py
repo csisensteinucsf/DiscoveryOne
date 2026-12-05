@@ -169,14 +169,16 @@ def test_oidc_first_binding_requires_verified_email(db_session):
 
 
 @pytest.mark.parametrize("operation", ["patch", "put", "password", "legacy_password"])
-def test_credential_change_routes_revoke_access_and_refresh_tokens(db_session, monkeypatch, operation):
+@pytest.mark.parametrize("target_kind", ["other", "self", "seed_self"])
+def test_credential_change_routes_revoke_access_and_refresh_tokens(db_session, monkeypatch, operation, target_kind):
     admin = _user(
         db_session,
-        username="admin@example.edu",
+        username="admin" if target_kind == "seed_self" else "admin@example.edu",
+        email="admin@example.edu",
         role="sys_admin",
         is_admin=True,
     )
-    target = _user(db_session, username="target@example.edu")
+    target = _user(db_session, username="target@example.edu") if target_kind == "other" else admin
     expires = datetime.now(timezone.utc) + timedelta(days=1)
     session = models.SessionToken(
         id=str(uuid4()),
@@ -194,7 +196,10 @@ def test_credential_change_routes_revoke_access_and_refresh_tokens(db_session, m
     )
     db_session.add_all([session, refresh])
     db_session.commit()
-    monkeypatch.setattr(users, "notify_user_password_change", lambda *_args, **_kwargs: None)
+    notified = []
+    audit_events = []
+    monkeypatch.setattr(users, "notify_user_password_change", lambda user: notified.append(user.id))
+    monkeypatch.setattr(users, "log_event", lambda _db, **event: audit_events.append(event))
 
     if operation == "patch":
         users.update_user(
@@ -228,6 +233,14 @@ def test_credential_change_routes_revoke_access_and_refresh_tokens(db_session, m
     db_session.expire_all()
     assert db_session.get(models.SessionToken, session.id).revoked_at is not None
     assert db_session.get(models.RefreshToken, refresh.id).revoked_at is not None
+    assert auth.verify_password("ReplacementPassword123", target.password_hash)
+    assert not auth.verify_password("CorrectPassword123", target.password_hash)
+    assert notified == [target.id]
+    assert len(audit_events) == 1
+    assert audit_events[0]["action"] == "user_password_change"
+    assert audit_events[0]["actor_id"] == admin.id
+    assert audit_events[0]["target_id"] == target.id
+    assert "ReplacementPassword123" not in str(audit_events)
 
 
 def test_unverified_email_provider_can_request_admin_review_for_existing_account(db_session, monkeypatch):

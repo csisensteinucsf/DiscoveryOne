@@ -1,4 +1,5 @@
 import Modal from '../components/Modal.jsx'
+import TemplateSelect from '../components/TemplateSelect.jsx'
 import LoadingOverlay from '../components/LoadingOverlay.jsx'
 import { TextInput } from './caseDetailControls.jsx'
 import { formatNameRaw, REMINDER_INTERVAL_DEFAULT, REMINDER_DURATION_DEFAULT } from './caseDetailUtils.js'
@@ -128,7 +129,13 @@ export default function CaseDetailNtpModals({
                 <span>Hold</span>
                 <select
                   value={ntpHoldId || ''}
-                  onChange={e => setNtpHoldId(Number(e.target.value) || null)}
+                  onChange={e => {
+                    const id = Number(e.target.value) || null
+                    setNtpHoldId(id)
+                    const hold = ntpHolds.find(item => Number(item.id) === id)
+                    const template = ntpTemplates.find(item => item.name === hold?.ntp_template_name)
+                    setSelectedTemplateId(template?.id || ntpTemplates.find(item => item.is_default)?.id || ntpTemplates[0]?.id || null)
+                  }}
                   style={ntpSelectStyle}
                   disabled={ntpHoldsLoading}
                 >
@@ -143,7 +150,7 @@ export default function CaseDetailNtpModals({
               </label>
               <label style={{ ...ntpFieldLabelStyle, gridColumn: '1 / -1' }}>
                 <span>Template</span>
-                <select
+                <TemplateSelect templateType="ntp"
                   value={selectedTemplateId || ''}
                   onChange={e => setSelectedTemplateId(Number(e.target.value) || null)}
                   style={ntpSelectStyle}
@@ -152,14 +159,14 @@ export default function CaseDetailNtpModals({
                   {ntpTemplates.map(t => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
-                </select>
+                </TemplateSelect>
               </label>
               <div style={{ gridColumn: '1 / -1', fontSize: 12, color: '#64748b', marginTop: -2 }}>
                 Archive copy: <strong>{ntpTemplates.find(t => Number(t?.id) === Number(selectedTemplateId))?.archive_copy_address || 'Not configured'}</strong>. This address will receive a copy of all NTPs for archive purposes when configured.
               </div>
               <label style={{ ...ntpFieldLabelStyle, gridColumn: '1 / -1' }}>
                 <span>Reminder Template</span>
-                <select
+                <TemplateSelect templateType="ntp"
                   value={selectedReminderTemplateId || ''}
                   onChange={e => {
                     const val = Number(e.target.value) || null
@@ -175,7 +182,7 @@ export default function CaseDetailNtpModals({
                   {ntpTemplates.map(t => (
                     <option key={`rem-${t.id}`} value={t.id}>{t.name}</option>
                   ))}
-                </select>
+                </TemplateSelect>
                 {selectedReminderTemplateId ? (
                   <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8 }}>
                     <label style={{ ...ntpFieldLabelStyle, margin: 0 }}>

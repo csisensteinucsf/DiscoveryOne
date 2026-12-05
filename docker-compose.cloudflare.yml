@@ -1,0 +1,44 @@
+# Optional Cloudflare connector for the default d1_nas deployment.
+# docker compose -f docker-compose.yml -f docker-compose.cloudflare.yml ...
+name: d1_nas
+
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:${CLOUDFLARED_TAG:-2026.10.0}
+    profiles: [tunnel]
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - tunnel
+      - --no-autoupdate
+      - run
+      - --token-file
+      - /run/secrets/cloudflare_tunnel_token
+    depends_on:
+      caddy:
+        condition: service_started
+    secrets:
+      - cloudflare_tunnel_token
+    volumes:
+      - type: bind
+        source: ./deploy/certs/cloudflare-origin
+        target: /etc/cloudflared/origin-ca
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - tunnel
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+secrets:
+  cloudflare_tunnel_token:
+    file: ./secrets/cloudflare-tunnel-token
+

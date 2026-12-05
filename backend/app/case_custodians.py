@@ -14,7 +14,7 @@ from .auth import current_user as get_current_user
 from .database import get_db
 from .permissions import ensure_case_editable, ensure_case_visible, is_requestor, is_tech
 from .safe_log import debug_suppressed as _debug_suppressed
-from .identity_review import apply_custodian_name_email_review
+from .identity_review import apply_custodian_name_email_review, is_name_email_review_enabled
 from .case_custodian_delete import delete_custodian_for_case
 from . import cases as case_core
 from .case_slack_holds import (
@@ -324,6 +324,10 @@ def _add_person_lookup_aliases(data: dict[str, Any], custodian: models.Custodian
 
 def _custodian_read(db: Session, custodian: models.Custodian) -> schemas.CustodianRead:
     data = schemas.CustodianRead.model_validate(custodian).model_dump()
+    if not is_name_email_review_enabled():
+        # Hide saved review warnings while disabled without changing historical data.
+        data["name_email_review_required"] = False
+        data["name_email_review_reason"] = None
     _add_person_lookup_aliases(data, custodian)
     data["custom_preservation"] = _custom_preservation_for_custodian(db, int(custodian.id))
     return schemas.CustodianRead(**data)

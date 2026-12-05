@@ -6,7 +6,7 @@ from typing import Optional, Dict, Any
 import httpx
 import jwt
 
-from .integration_settings import config_value, integration_active
+from .integration_settings import config_value, integration_active, integration_enabled
 
 
 DEFAULT_TEMPLATE_TAB_LABELS = {
@@ -23,6 +23,17 @@ class DocuSignError(Exception):
 
 def docusign_enabled() -> bool:
     return integration_active("docusign", provider_key="esign_provider", provider="docusign")
+
+
+def docusign_ready() -> bool:
+    """Check the explicit enable switch and local configuration without network calls."""
+    if not integration_enabled("docusign"):
+        return False
+    try:
+        _config()
+    except Exception:
+        return False
+    return True
 
 
 def _load_private_key() -> str:

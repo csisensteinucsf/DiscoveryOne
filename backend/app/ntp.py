@@ -999,8 +999,9 @@ def _find_ntp_token(db: Session, token: str):
     return row
 
 
-def _acknowledgement_confirmation_page(action_path: str) -> HTMLResponse:
+def _acknowledgement_confirmation_page(action_path: str, csrf_token: str = "") -> HTMLResponse:
     safe_action = html.escape(action_path, quote=True)
+    safe_csrf = html.escape(csrf_token, quote=True)
     title = html.escape(app_display_name())
     return HTMLResponse(
         f"""<!doctype html>
@@ -1011,13 +1012,14 @@ def _acknowledgement_confirmation_page(action_path: str) -> HTMLResponse:
 .panel{{border:1px solid #d6dde8;padding:2rem;border-radius:8px}}button{{background:#00598c;color:white;border:0;border-radius:6px;padding:.75rem 1rem;font-weight:600;cursor:pointer}}</style>
 </head><body><main class="panel"><h1>Confirm acknowledgement</h1>
 <p>Select the button below to confirm that you received and acknowledged this notice.</p>
-<form method="post" action="{safe_action}"><button type="submit">Confirm acknowledgement</button></form>
+<form method="post" action="{safe_action}"><input type="hidden" name="_csrf_token" value="{safe_csrf}" /><button type="submit">Confirm acknowledgement</button></form>
 </main></body></html>""",
         status_code=200,
+        headers={"Cache-Control": "no-store"},
     )
 
 
-def acknowledge_ntp(token: str, *, action_path: Optional[str] = None):
+def acknowledge_ntp(token: str, *, action_path: Optional[str] = None, request: Optional[Request] = None):
     db = SessionLocal()
     try:
         row = _find_ntp_token(db, token)
@@ -1034,7 +1036,8 @@ def acknowledge_ntp(token: str, *, action_path: Optional[str] = None):
             )
     finally:
         db.close()
-    return _acknowledgement_confirmation_page(action_path or f"/ntp/ack/{token}")
+    csrf_token = getattr(request.state, "csrf_token", "") if request is not None else ""
+    return _acknowledgement_confirmation_page(action_path or f"/ntp/ack/{token}", csrf_token=csrf_token)
 
 
 def confirm_ntp_acknowledgement(token: str):

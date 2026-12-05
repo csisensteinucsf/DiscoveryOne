@@ -408,6 +408,7 @@ from .setup import router as setup_router
 app.include_router(setup_router)
 
 from .ntp_templates import router as ntp_templates_router
+from .preservation_templates import router as preservation_templates_router
 from .ntp_history import router as ntp_history_router
 from .ntp import router as ntp_router, acknowledge_ntp, confirm_ntp_acknowledgement, start_ntp_reminder_scheduler
 from .case_closure import start_case_closure_scheduler
@@ -418,6 +419,7 @@ from .account_reviews import start_account_review_scheduler
 from .email_intake_scheduler import start_email_intake_scheduler
 from .slack_oauth import router as slack_oauth_router
 app.include_router(ntp_templates_router)
+app.include_router(preservation_templates_router)
 app.include_router(ntp_history_router)
 app.include_router(ntp_router)
 app.include_router(slack_oauth_router)
@@ -537,12 +539,12 @@ def _dashboards_router():
 _safe_include(_dashboards_router, dependencies=[Depends(current_user)])
 
 @app.get("/ntp/ack/{token}", include_in_schema=False)
-def ntp_acknowledge(token: str):
-    return acknowledge_ntp(token, action_path=f"/ntp/ack/{token}")
+def ntp_acknowledge(token: str, request: Request):
+    return acknowledge_ntp(token, action_path=f"/ntp/ack/{token}", request=request)
 
 @app.get("/api/ntp/ack/{token}", include_in_schema=False)
-def api_ntp_acknowledge(token: str):
-    return acknowledge_ntp(token, action_path=f"/api/ntp/ack/{token}")
+def api_ntp_acknowledge(token: str, request: Request):
+    return acknowledge_ntp(token, action_path=f"/api/ntp/ack/{token}", request=request)
 
 @app.post("/ntp/ack/{token}", include_in_schema=False)
 def ntp_acknowledge_confirm(token: str):

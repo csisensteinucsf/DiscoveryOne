@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+const openModals = []
 
 export default function Modal({
   open = true,
@@ -25,11 +26,14 @@ export default function Modal({
 
   useEffect(() => {
     if (!open) return
+    const modalToken = Symbol('modal')
+    openModals.push(modalToken)
     previouslyFocused.current = document.activeElement
     const focusable = dialogRef.current?.querySelectorAll(FOCUSABLE)
     focusable && focusable[0]?.focus()
 
     const handleKeyDown = (event) => {
+      if (openModals[openModals.length - 1] !== modalToken) return
       if (event.key === 'Escape') {
         event.stopPropagation()
         latestOnClose.current?.()
@@ -51,6 +55,8 @@ export default function Modal({
 
     document.addEventListener('keydown', handleKeyDown)
     return () => {
+      const index = openModals.indexOf(modalToken)
+      if (index !== -1) openModals.splice(index, 1)
       document.removeEventListener('keydown', handleKeyDown)
       previouslyFocused.current?.focus?.()
     }

@@ -76,7 +76,7 @@ export function SystemGroupModal({ groupModal, closeGroupModal, groupSaving, sav
           )}
         >
           <div style={{ display: 'grid', gap: 16 }}>
-            <label>
+            <label className="system-field">
               Group name
               <input
                 className="input"
@@ -85,7 +85,7 @@ export function SystemGroupModal({ groupModal, closeGroupModal, groupSaving, sav
               />
             </label>
 
-            <label>
+            <label className="system-field">
               Allow this group to see matters for these other groups
               <select
                 className="input"
@@ -173,7 +173,7 @@ export function SystemRegistrationApprovalModal({
             Which user group does this user belong to? Choose below for <strong>{approveRegTarget.name}</strong> ({approveRegTarget.email}).
           </p>
           <div style={{ display: 'grid', gap: 12 }}>
-            <label>
+            <label className="system-field">
               User group
               <select
                 className="input"
@@ -193,7 +193,7 @@ export function SystemRegistrationApprovalModal({
               </select>
             </label>
             {approveRegRole === 'tech' ? (
-              <label>
+              <label className="system-field">
                 Tech group (a configured ticket workflow group)
                 <input
                   className="input"
@@ -204,7 +204,7 @@ export function SystemRegistrationApprovalModal({
               </label>
             ) : approveRegRole === 'requestor' ? (
               <>
-                <label>
+                <label className="system-field">
                   Existing group
                   <select
                     className="input"
@@ -217,7 +217,7 @@ export function SystemRegistrationApprovalModal({
                     ))}
                   </select>
                 </label>
-                <label>
+                <label className="system-field">
                   Or create a new group
                   <input
                     className="input"

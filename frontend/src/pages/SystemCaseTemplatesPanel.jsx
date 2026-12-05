@@ -1,3 +1,4 @@
+import useTemplateCreationRequest from '../components/useTemplateCreationRequest.js'
 import { useCallback, useEffect, useState } from 'react'
 import { GripVertical, Plus } from 'lucide-react'
 import Modal from '../components/Modal.jsx'
@@ -73,6 +74,7 @@ export default function SystemCaseTemplatesPanel({ apiBase, isSysAdmin, analystO
   const [reorderBusy, setReorderBusy] = useState(false)
   const [draggedTemplateId, setDraggedTemplateId] = useState(null)
   const [dropTarget, setDropTarget] = useState(null)
+  useTemplateCreationRequest('case_templates', () => { setStatus(''); setEditor(emptyEditor()) }, isSysAdmin)
 
   const load = useCallback(async () => {
     if (!isSysAdmin) return
@@ -255,17 +257,17 @@ export default function SystemCaseTemplatesPanel({ apiBase, isSysAdmin, analystO
   const defaultInput = (field, type) => {
     const value = editor.defaults[field]
     if (type === 'boolean') {
-      return <select value={value === undefined ? '' : String(!!value)} onChange={event => updateDefault(field, event.target.value === '' ? '' : event.target.value === 'true')}><option value="">No default</option><option value="false">No</option><option value="true">Yes</option></select>
+      return <select value={value === undefined ? '' : String(!!value)} onChange={event => updateDefault(field, event.target.value === '' ? '' : event.target.value === 'true')} className="input"><option value="">No default</option><option value="false">No</option><option value="true">Yes</option></select>
     }
     if (type === 'analyst') {
-      return <select value={value ?? ''} onChange={event => updateDefault(field, event.target.value ? Number(event.target.value) : '')}><option value="">No default</option>{analystOptions.map(option => <option key={option.id} value={option.id}>{option.first_name || option.last_name ? `${option.first_name || ''} ${option.last_name || ''}`.trim() : option.username}</option>)}</select>
+      return <select value={value ?? ''} onChange={event => updateDefault(field, event.target.value ? Number(event.target.value) : '')} className="input"><option value="">No default</option>{analystOptions.map(option => <option key={option.id} value={option.id}>{option.first_name || option.last_name ? `${option.first_name || ''} ${option.last_name || ''}`.trim() : option.username}</option>)}</select>
     }
     if (type === 'requestors') {
       const emails = Array.isArray(value) ? value.map(item => item?.email).filter(Boolean).join(', ') : ''
-      return <input value={emails} placeholder="email1@example.edu, email2@example.edu" onChange={event => updateDefault(field, event.target.value.split(',').map(email => ({ email: email.trim(), is_primary: false })).filter(item => item.email))} />
+      return <input value={emails} placeholder="email1@example.edu, email2@example.edu" onChange={event => updateDefault(field, event.target.value.split(',').map(email => ({ email: email.trim(), is_primary: false })).filter(item => item.email))}  className="input"/>
     }
     if (type === 'matter_type') {
-      return <select value={value ?? ''} onChange={event => updateDefault(field, event.target.value)}>
+      return <select value={value ?? ''} onChange={event => updateDefault(field, event.target.value)} className="input">
         <option value="">No default</option>
         {matterTypes.map(option => <option key={option} value={option}>{option}</option>)}
         <option value="Other">Other</option>
@@ -280,20 +282,20 @@ export default function SystemCaseTemplatesPanel({ apiBase, isSysAdmin, analystO
           else delete defaults.start_date_mode
           return { ...current, defaults }
         })
-      }}><option value="">No default</option><option value="today">Date created</option></select>
+      }} className="input"><option value="">No default</option><option value="today">Date created</option></select>
     }
-    if (type === 'textarea') return <textarea rows={2} value={value ?? ''} onChange={event => updateDefault(field, event.target.value)} />
-    return <input type={type} min={type === 'number' ? 1 : undefined} value={value ?? ''} onChange={event => updateDefault(field, type === 'number' && event.target.value ? Number(event.target.value) : event.target.value)} />
+    if (type === 'textarea') return <textarea rows={2} value={value ?? ''} onChange={event => updateDefault(field, event.target.value)}  className="input"/>
+    return <input type={type} min={type === 'number' ? 1 : undefined} value={value ?? ''} onChange={event => updateDefault(field, type === 'number' && event.target.value ? Number(event.target.value) : event.target.value)}  className="input"/>
   }
 
-  if (!isSysAdmin) return <div className="card">Only system administrators can manage matter templates.</div>
+  if (!isSysAdmin) return <div className="card system-settings-panel">Only system administrators can manage matter templates.</div>
 
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card system-settings-panel" style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <div>
           <div style={titleStyle}>New Matter Templates</div>
-          <p style={{ color: 'var(--muted,#6b7280)', margin: 0 }}>Create choices for the New Matter form. Each template can supply default values and decide which fields are visible or required.</p>
+
         </div>
         <button className="btn" type="button" onClick={() => { setStatus(''); setEditor(emptyEditor()) }} disabled={busy || reorderBusy}><Plus size={16} /> New Template</button>
       </div>
@@ -355,14 +357,14 @@ export default function SystemCaseTemplatesPanel({ apiBase, isSysAdmin, analystO
       {editor && <Modal open title={editor.id ? 'Edit New Matter Template' : 'New Matter Template'} onClose={() => setEditor(null)} width={900} bodyStyle={{ maxHeight: 'calc(100vh - 170px)', overflowY: 'auto', overscrollBehavior: 'contain' }} footer={<><button type="button" className="btn secondary" onClick={() => setEditor(null)}>Cancel</button><button type="submit" form="case-template-form" className="btn" disabled={busy}>{busy ? 'Saving' : 'Save Template'}</button></>}>
         <form id="case-template-form" onSubmit={event => { event.preventDefault(); save() }}>
         <div className="form-grid">
-          <label style={{ gridColumn: '1 / -1' }}>
+          <label style={{ gridColumn: '1 / -1' }} className="system-field">
             <RequiredFieldLabel>Template name</RequiredFieldLabel>
-            <input value={editor.name} onChange={event => setEditor(current => ({ ...current, name: event.target.value }))} required />
+            <input value={editor.name} onChange={event => setEditor(current => ({ ...current, name: event.target.value }))} required  className="input"/>
           </label>
-          <label style={{ gridColumn: '1 / -1' }}>Description<textarea rows={2} value={editor.description} onChange={event => setEditor(current => ({ ...current, description: event.target.value }))} /></label>
+          <label style={{ gridColumn: '1 / -1' }} className="system-field">Description<textarea rows={2} value={editor.description} onChange={event => setEditor(current => ({ ...current, description: event.target.value }))}  className="input"/></label>
           <div className="case-template-options" style={{ gridColumn: '1 / -1' }}>
-            <label className="case-template-option"><input type="checkbox" checked={editor.enabled} onChange={event => setEditor(current => ({ ...current, enabled: event.target.checked, is_default: event.target.checked ? current.is_default : false }))} /><span>Enabled</span></label>
-            <label className="case-template-option"><input type="checkbox" checked={editor.is_default} disabled={!editor.enabled} onChange={event => setEditor(current => ({ ...current, is_default: event.target.checked }))} /><span>Default</span></label>
+            <label className="case-template-option system-toggle-field"><input type="checkbox" checked={editor.enabled} onChange={event => setEditor(current => ({ ...current, enabled: event.target.checked, is_default: event.target.checked ? current.is_default : false }))} /><span>Enabled</span></label>
+            <label className="case-template-option system-toggle-field"><input type="checkbox" checked={editor.is_default} disabled={!editor.enabled} onChange={event => setEditor(current => ({ ...current, is_default: event.target.checked }))} /><span>Default</span></label>
           </div>
         </div>
         <div className="case-template-fields" style={{ marginTop: 18 }}>

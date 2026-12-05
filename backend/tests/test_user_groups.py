@@ -37,7 +37,7 @@ def test_list_groups_prefers_canonical_definition_label():
 
 
 def test_create_group_allows_empty_group_with_visibility_targets():
-    from app import models, users
+    from app import models, ntp_templates, users
 
     engine, SessionLocal = _setup_db()
     try:
@@ -65,5 +65,10 @@ def test_create_group_allows_empty_group_with_visibility_targets():
             assert compliance["label"] == "Compliance"
             assert compliance["user_count"] == 0
             assert compliance["can_see_groups"] == ["risk"]
+
+            # A new group is selectable for template access without members or templates.
+            assert ntp_templates.list_ntp_groups(db=db, user=admin) == {
+                "groups": ["compliance", "risk"],
+            }
     finally:
         engine.dispose()

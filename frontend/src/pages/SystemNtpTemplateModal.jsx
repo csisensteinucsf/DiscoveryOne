@@ -1,203 +1,80 @@
+import { X } from 'lucide-react'
 import Modal from '../components/Modal.jsx'
 import RichTextEditor from '../components/RichTextEditor.jsx'
+import TemplateSwitch from '../components/TemplateSwitch.jsx'
 
 export default function SystemNtpTemplateModal({
-  open,
-  editingTemplate,
-  closeTemplateModal,
-  saveTemplate,
-  templateSaving,
-  templateForm,
-  setTemplateForm,
-  canManageNtp,
-  formatGroupLabel,
-  removeTemplateGroup,
-  ntpGroupOptions,
-  toggleTemplateGroupOption,
-  ntpGroupInput,
-  setNtpGroupInput,
-  handleAddGroupInput,
-  userGroup,
-  captureTemplateSelection,
-  setShowVarModal,
-  templateBodyRef,
-  templateSelectionRef,
-  templateStatus,
+  open, editingTemplate, closeTemplateModal, saveTemplate, templateSaving,
+  templateForm, setTemplateForm, canManageNtp, formatGroupLabel, ntpGroupOptions,
+  removeTemplateGroup, ntpSelectedGroup, setNtpSelectedGroup, addSelectedTemplateGroup,
+  userGroup, captureTemplateSelection, setShowVarModal, templateBodyRef,
+  templateSelectionRef, templateStatus,
 }) {
   if (!open) return null
-  return (
-<Modal
-          open
-          title={editingTemplate ? 'Edit NTP Template' : 'New NTP Template'}
-          onClose={closeTemplateModal}
-          dismissOnBackdrop={false}
-          width={1200}
-          bodyStyle={{ maxHeight: '70vh', overflowY: 'auto' }}
-          footer={(
-            <>
-              <button className="btn" onClick={closeTemplateModal}>Cancel</button>
-              <button className="btn secondary" onClick={saveTemplate} disabled={templateSaving}>
-                {templateSaving ? 'Saving' : 'Save Template'}
-              </button>
-            </>
-          )}
-        >
-          <div className="form-grid">
-            <label>
-              Name
-              <input value={templateForm.name} onChange={e => setTemplateForm(prev => ({ ...prev, name: e.target.value }))} />
-            </label>
-            <label style={{ gridColumn: '1 / -1' }}>
-              Subject
-              <input value={templateForm.subject} onChange={e => setTemplateForm(prev => ({ ...prev, subject: e.target.value }))} />
-            </label>
-            <label style={{ gridColumn: '1 / -1' }}>
-              Description
-              <textarea
-                rows={3}
-                value={templateForm.description}
-                onChange={e => setTemplateForm(prev => ({ ...prev, description: e.target.value }))}
-                style={{ resize: 'vertical' }}
-              ></textarea>
-            </label>
-            <label style={{ gridColumn: '1 / -1' }}>
-              CC Recipients (comma separated)
-              <input
-                value={templateForm.cc}
-                onChange={e => setTemplateForm(prev => ({ ...prev, cc: e.target.value }))}
-              />
-            </label>
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 10, fontWeight: 600, whiteSpace: 'normal', textAlign: 'left' }}>
-                <input
-                  type="checkbox"
-                  checked={!!templateForm.is_default}
-                  onChange={(e) => setTemplateForm(prev => ({ ...prev, is_default: e.target.checked }))}
-                />
-                Use as default for NTP sends
-              </label>
-              <div style={{ fontSize: 12, color: 'var(--muted,#6b7280)', marginTop: 4 }}>
-                Your default template is pre-selected when opening the matter &quot;Send NTPs&quot; modal.
-              </div>
-            </div>
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 10, fontWeight: 600, whiteSpace: 'normal', textAlign: 'left' }}>
-                <input
-                  type="checkbox"
-                  checked={!!templateForm.high_importance}
-                  onChange={(e) => setTemplateForm(prev => ({ ...prev, high_importance: e.target.checked }))}
-                />
-                Mark NTP emails as high importance
-              </label>
-              <div style={{ fontSize: 12, color: 'var(--muted,#6b7280)', marginTop: 4 }}>
-                Adds Outlook-compatible importance headers (red exclamation) to emails sent with this template.
-              </div>
-            </div>
-            {canManageNtp ? (
-              <label style={{ gridColumn: '1 / -1' }}>
-                Group Access
-                <p style={{ color: 'var(--muted,#6b7280)', margin: '4px 0 8px' }}>
-                  Requestors in the selected groups can send this template. Leave blank to restrict usage to analysts and system administrators.
-                </p>
-                {templateForm.groups.length ? (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-                    {templateForm.groups.map(group => (
-                      <span
-                        key={group}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          padding: '4px 10px',
-                          borderRadius: 999,
-                          background: '#e0f2fe',
-                          color: '#0f172a',
-                          fontSize: 12,
-                        }}
-                      >
-                        {formatGroupLabel(group)}
-                        <button
-                          type="button"
-                          onClick={() => removeTemplateGroup(group)}
-                          style={{
-                            border: 'none',
-                            background: 'transparent',
-                            color: '#0f172a',
-                            cursor: 'pointer',
-                            fontSize: 12,
-                            padding: 0,
-                          }}
-                          title="Remove group"
-                        >
-
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <div style={{ color: 'var(--muted,#6b7280)', marginBottom: 8 }}>
-                    No requestor groups assigned.
-                  </div>
-                )}
-                {ntpGroupOptions.length > 0 && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 8 }}>
-                    {ntpGroupOptions.map(option => (
-                      <label key={option} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <input
-                          type="checkbox"
-                          checked={templateForm.groups.includes(option)}
-                          onChange={() => toggleTemplateGroupOption(option)}
-                        />
-                        {formatGroupLabel(option)}
-                      </label>
-                    ))}
-                  </div>
-                )}
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <input
-                    value={ntpGroupInput}
-                    onChange={e => setNtpGroupInput(e.target.value)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        handleAddGroupInput()
-                      }
-                    }}
-                    placeholder="Add or type a group name"
-                  />
-                  <button type="button" className="btn secondary" onClick={handleAddGroupInput}>Add Group</button>
-                </div>
-              </label>
-            ) : (
-              <div style={{ gridColumn: '1 / -1', color: 'var(--muted,#6b7280)' }}>
-                Templates you create are automatically shared with the <strong>{formatGroupLabel(userGroup) || 'your'}</strong> group.
-              </div>
-            )}
-              <div style={{ gridColumn: '1 / -1', whiteSpace: 'normal' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span>Body</span>
-                  <button
-                    type="button"
-                    className="btn secondary"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      captureTemplateSelection()
-                      setShowVarModal(true)
-                    }}
-                  >
-                    Insert variable
-                  </button>
-                </div>
-                <RichTextEditor
-                  value={templateForm.body}
-                  onChange={html => setTemplateForm(prev => ({ ...prev, body: html }))}
-                  placeholder="Dear {{custodian_name}}, ..."
-                  editorRef={templateBodyRef}
-                  onSelectionChange={(range) => { templateSelectionRef.current = range }}
-                />
-              </div>
-            </div>
-          {templateStatus && <p style={{ color: '#b91c1c' }}>{templateStatus}</p>}
-        </Modal>
-  )
+  const availableGroups = ntpGroupOptions.filter(option => !templateForm.groups.includes(option))
+  const canAddGroup = availableGroups.includes(ntpSelectedGroup)
+  return <Modal open title={editingTemplate ? 'Edit NTP Template' : 'New NTP Template'}
+    onClose={templateSaving ? undefined : closeTemplateModal} dismissOnBackdrop={false}
+    width={900} bodyStyle={{ maxHeight: '72vh', overflowY: 'auto' }}
+    footer={<>
+      <button type="button" className="btn secondary" onClick={closeTemplateModal} disabled={templateSaving}>Cancel</button>
+      <button type="button" className="btn primary" onClick={saveTemplate} disabled={templateSaving}>{templateSaving ? 'Saving...' : 'Save Template'}</button>
+    </>}>
+    <div className="ntp-template-editor system-template-editor">
+      <div className="system-template-fields">
+        <label>Template name
+          <input className="input" value={templateForm.name} disabled={templateSaving} onChange={e => setTemplateForm(prev => ({ ...prev, name: e.target.value }))} />
+        </label>
+        <label>Subject
+          <input className="input" value={templateForm.subject} disabled={templateSaving} onChange={e => setTemplateForm(prev => ({ ...prev, subject: e.target.value }))} />
+        </label>
+        <label className="system-template-fields__full">Description
+          <textarea className="input" rows={2} value={templateForm.description} disabled={templateSaving}
+            onChange={e => setTemplateForm(prev => ({ ...prev, description: e.target.value }))} />
+        </label>
+        <label className="system-template-fields__full">CC recipients (comma separated)
+          <input className="input" value={templateForm.cc} disabled={templateSaving} onChange={e => setTemplateForm(prev => ({ ...prev, cc: e.target.value }))} />
+        </label>
+      </div>
+      <div className="system-template-switches">
+        <TemplateSwitch checked={!!templateForm.is_default} disabled={templateSaving}
+          onChange={checked => setTemplateForm(prev => ({ ...prev, is_default: checked }))}>Default template</TemplateSwitch>
+        <TemplateSwitch checked={!!templateForm.high_importance} disabled={templateSaving}
+          onChange={checked => setTemplateForm(prev => ({ ...prev, high_importance: checked }))}>High importance</TemplateSwitch>
+      </div>
+      <section className="system-template-section" aria-label="Template access">
+        <h4>Group access</h4>
+        {canManageNtp ? <>
+          {!!templateForm.groups.length && <div className="system-template-selected-groups" role="list" aria-label="Groups with template access">
+            {templateForm.groups.map(option => <span key={option} className="system-template-selected-group" role="listitem">
+              {formatGroupLabel(option)}
+              <button type="button" className="icon-button" disabled={templateSaving}
+                aria-label={'Remove access for ' + formatGroupLabel(option)} title={'Remove access for ' + formatGroupLabel(option)}
+                onClick={() => removeTemplateGroup(option)}><X size={14} aria-hidden="true" /></button>
+            </span>)}
+          </div>}
+          <div className="system-template-add">
+            <select className="input" aria-label="Existing group" value={canAddGroup ? ntpSelectedGroup : ''}
+              disabled={templateSaving || !availableGroups.length} onChange={e => setNtpSelectedGroup(e.target.value)}>
+              <option value="">{availableGroups.length ? 'Select existing group' : (ntpGroupOptions.length ? 'All groups added' : 'No existing groups')}</option>
+              {availableGroups.map(option => <option key={option} value={option}>{formatGroupLabel(option)}</option>)}
+            </select>
+            <button type="button" className="btn secondary" disabled={templateSaving || !canAddGroup} onClick={addSelectedTemplateGroup}>Add Group</button>
+          </div>
+        </> : <span className="muted">{formatGroupLabel(userGroup) || 'Your group'}</span>}
+      </section>
+      <section className="system-template-section ntp-template-editor__message" aria-label="Notice message">
+        <div className="system-template-section__heading">
+          <h4>Notice message</h4>
+          <button type="button" className="btn secondary" disabled={templateSaving} onClick={e => {
+            e.preventDefault(); captureTemplateSelection(); setShowVarModal(true)
+          }}>Insert variable</button>
+        </div>
+        <RichTextEditor value={templateForm.body} ariaLabel="Notice message" placeholder=""
+          onChange={html => setTemplateForm(prev => ({ ...prev, body: html }))}
+          editorRef={templateBodyRef} onSelectionChange={range => { templateSelectionRef.current = range }} />
+      </section>
+      {templateStatus && <p role="alert" className="system-template-error">{templateStatus}</p>}
+    </div>
+  </Modal>
 }

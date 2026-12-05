@@ -64,7 +64,7 @@ def create_hold(db, case, *, name="Hold A", custodians=(), sort_order=0):
     return hold
 
 
-def test_default_hold_copies_legacy_member_workflow_and_preservation(monkeypatch, db_session):
+def test_new_hold_does_not_copy_legacy_ntp_or_preservation(monkeypatch, db_session):
     monkeypatch.setattr(
         case_holds,
         "configured_hold_catalog",
@@ -95,9 +95,9 @@ def test_default_hold_copies_legacy_member_workflow_and_preservation(monkeypatch
         for row in db_session.query(models.HoldPreservationSource).filter_by(hold_custodian_id=membership.id).all()
     }
     assert hold.name == "Hold A"
-    assert membership.ntp_status == "sent"
+    assert membership.ntp_status == "not sent"
     assert membership.consent_status == "received"
-    assert sources == {"email": "active", "slack": "pending"}
+    assert sources == {"email": "not_started", "slack": "not_started"}
 
 
 def test_same_custodian_can_have_independent_status_in_multiple_holds(monkeypatch, db_session):
@@ -117,6 +117,9 @@ def test_same_custodian_can_have_independent_status_in_multiple_holds(monkeypatc
     db_session.add(custodian)
     db_session.commit()
     first = create_hold(db_session, case, custodians=[custodian])
+    db_session.commit()
+    first_member = db_session.query(models.HoldCustodian).filter_by(hold_id=first.id).one()
+    hold_workflows.set_membership_preservation_status(db_session, first_member, "email", "active")
     db_session.commit()
 
     second_payload = case_holds.CaseHoldCreate(name="Hold B")

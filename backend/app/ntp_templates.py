@@ -198,6 +198,11 @@ def list_ntp_groups(
     if ntp_core.is_requestor(user):
         raise HTTPException(status_code=403, detail="Admin privileges required")
     groups = set()
+    # Include newly created groups even before users or templates reference them.
+    for (value,) in db.query(models.RequestorGroup.name).all():
+        norm = ntp_core._normalize_group_name(value)
+        if norm:
+            groups.add(norm)
     rows = (
         db.query(models.User.requestor_group)
         .filter(models.User.requestor_group.isnot(None))

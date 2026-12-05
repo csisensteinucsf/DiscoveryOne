@@ -1,4 +1,5 @@
-name: ediscovery_auth
+# Default NAS deployment; preserves the d1_nas volumes already prepared here.
+name: d1_nas
 
 services:
   clamav:
@@ -43,7 +44,10 @@ services:
       retries: 10
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      # Package downloads work through the NAS host network.
+      network: host
     labels:
       - "com.centurylinklabs.watchtower.enable=false"
     restart: unless-stopped
@@ -65,10 +69,10 @@ services:
       timeout: 5s
       retries: 20
     volumes:
-      - ./logs:/app/logs
-      - ./backups:/app/backups
+      - nas-logs:/app/logs
+      - nas-backups:/app/backups
       - backend-data:/data
-      - ./case_request_uploads:/app/case_request_uploads
+      - nas-uploads:/app/case_request_uploads
     environment:
       - LOG_MAX_MB=25
       - LOG_BACKUP_COUNT=20
@@ -81,13 +85,18 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-ediscovery-internal-db}
       - POSTGRES_DB=${POSTGRES_DB:-ediscovery}
       - DATABASE_URL=${DATABASE_URL:-}
+      # Caddy supplies sanitized scheme/client headers on the private network.
+      # Trust is scoped to this deployment: never publish backend port 8000.
+      - FORWARDED_ALLOW_IPS=*
       - TRUST_PROXY_HEADERS=1
       - TRUSTED_PROXY_IPS=${TRUSTED_PROXY_IPS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
       - HEALTHCHECK_SECRET=${HEALTHCHECK_SECRET:-}
       - APP_RESTART_ENABLED=${APP_RESTART_ENABLED:-1}
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      network: host
     labels:
       - "com.centurylinklabs.watchtower.enable=false"
     environment:
@@ -111,18 +120,22 @@ services:
       backend:
         condition: service_healthy
       frontend:
-        condition: service_started
+        condition: service_completed_successfully
     ports:
       - "${HTTPS_PORT:-48080}:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/cloudflare/Caddyfile:/etc/caddy/Caddyfile:ro
       - frontend-dist:/srv:ro
       - caddy-data:/data
       - caddy-config:/config
+    networks:
+      - default
+      - tunnel
     environment:
       - HEALTHCHECK_SECRET=${HEALTHCHECK_SECRET:-}
 
   e2e:
+    profiles: [test]
     image: mcr.microsoft.com/playwright:v1.42.0-jammy
     depends_on:
       caddy:
@@ -143,6 +156,18 @@ services:
         npx playwright test
       "
 
+networks:
+  # Confirmed on this NAS: downloads pass at 1400 and fail at 1500.
+  # These settings apply to running services; build.network above is separate.
+  default:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: "1400"
+  tunnel:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: "1400"
+
 volumes:
   pgdata:
   frontend-dist:
@@ -150,3 +175,6 @@ volumes:
   backend-data:
   caddy-data:
   caddy-config:
+  nas-logs:
+  nas-backups:
+  nas-uploads:

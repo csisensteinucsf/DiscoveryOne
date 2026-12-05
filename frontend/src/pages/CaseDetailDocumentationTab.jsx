@@ -1,7 +1,9 @@
-import { Badge, Button } from './caseDetailControls.jsx'
+import { Download } from 'lucide-react'
+import { Badge, ConsentButton as Button } from './caseDetailControls.jsx'
 
 export default function CaseDetailDocumentationTab({
   isRequestor,
+  consentSendReady = false,
   custodians,
   setShowConsentModal,
   consentsLoading,
@@ -26,9 +28,9 @@ export default function CaseDetailDocumentationTab({
 }) {
   return (
 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 16, alignItems: "start", pointerEvents: isRequestor ? "none" : "auto", opacity: isRequestor ? 0.95 : 1 }}>
-              <section className="card" style={{ padding: 16, width: '100%' }}>
-                <h3 style={{ marginTop: 0, marginBottom: 4 }}>Request consent</h3>
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              {(consentSendReady || consents.length > 0 || consentsError) && <section className="card" style={{ padding: 16, width: '100%' }}>
+                <h3 style={{ marginTop: 0, marginBottom: 4 }}>{consentSendReady ? 'Request consent' : 'Consents sent'}</h3>
+                {consentSendReady && <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
                   <p style={{ color: '#475467', fontSize: 14, margin: 0, flex: '1 1 auto' }}>
                     Send consent requests through the configured e-signature provider. Each selected custodian receives a separate request. Completed consents are tracked below.
                   </p>
@@ -37,10 +39,10 @@ export default function CaseDetailDocumentationTab({
                       Send consent with {esignDisplayName}
                     </Button>
                   )}
-                </div>
-                <div style={{ marginTop: 18 }}>
+                </div>}
+                <div style={{ marginTop: consentSendReady ? 18 : 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <h4 style={{ margin: 0 }}>Consents sent</h4>
+                    {consentSendReady && <h4 style={{ margin: 0 }}>Consents sent</h4>}
                     {consentsLoading && <span style={{ fontSize: 12, color: '#6b7280' }}>Refreshing...</span>}
                   </div>
                   {!consentsError && consents.length > 0 && (
@@ -90,7 +92,7 @@ export default function CaseDetailDocumentationTab({
                               <Badge variant="subtle" compact>Resent {resentAt}</Badge>
                             </div>
                           )}
-                          {!isCompleted && !isVoided && (
+                          {consentSendReady && !isCompleted && !isVoided && (
                             <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                               <Button
                                 variant="secondary"
@@ -108,7 +110,7 @@ export default function CaseDetailDocumentationTab({
                               </Button>
                             </div>
                           )}
-                          {requestId && isCompleted && !proofDownloaded && (
+                          {consentSendReady && requestId && isCompleted && !proofDownloaded && (
                             <div style={{ marginTop: 10 }}>
                               <Button
                                 variant="ghost"
@@ -125,7 +127,7 @@ export default function CaseDetailDocumentationTab({
                   </div>
                 )}
                 </div>
-              </section>
+              </section>}
               <section className="card" style={{ padding: 16, width: '100%' }}>
                 <h3 style={{ marginTop: 0, marginBottom: 4 }}>Consent Proof</h3>
                 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -182,14 +184,19 @@ export default function CaseDetailDocumentationTab({
                                   {timeline.join(' | ')}
                                 </div>
                               </div>
-                              <div style={{ display: 'flex', gap: 8 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <a
-                                  href={proof.url || '#'}
+                                  className="icon-button row-action-icon"
+                                  href={proof.url || undefined}
                                   target="_blank"
                                   rel="noreferrer"
-                                  style={{ pointerEvents: proof.url ? 'auto' : 'none', opacity: proof.url ? 1 : 0.6 }}
+                                  title="Download consent proof"
+                                  aria-label={'Download ' + (proof.original_filename || 'consent proof')}
+                                  aria-disabled={!proof.url}
+                                  tabIndex={proof.url ? undefined : -1}
+                                  style={{ pointerEvents: proof.url ? 'auto' : 'none', opacity: proof.url ? 1 : 0.6, textDecoration: 'none' }}
                                 >
-                                  Download
+                                  <Download size={17} aria-hidden="true" />
                                 </a>
                                 {canManageDocs && !proof.case_request_id && (
                                   <button

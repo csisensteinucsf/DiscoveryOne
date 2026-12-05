@@ -22,6 +22,17 @@ def current_esignature_provider() -> str:
     return _provider()
 
 
+def _adapter_ready(adapter: ESignatureProviderAdapter | None) -> bool:
+    try:
+        return adapter is not None and bool(adapter.is_available())
+    except Exception:
+        return False
+
+
+def esignature_ready() -> bool:
+    return _adapter_ready(_active_adapter(required=False))
+
+
 def _active_adapter(
     *,
     provider: str | None = None,
@@ -37,6 +48,10 @@ def _active_adapter(
                     "Select an available provider in System > Integrations."
                 )
             return None
+        if required and not _adapter_ready(adapter):
+            raise ESignatureProviderError(
+                f"E-signature provider '{provider}' must be enabled and fully configured in System > Integrations."
+            )
         return adapter
 
     if required:

@@ -69,6 +69,10 @@ export function Button({ children, variant = 'primary', className, ...rest }) {
   if (!props.type) props.type = 'button'
   return <button {...props} className={className} style={styles[variant] || styles.primary}>{children}</button>
 }
+export function ConsentButton({ children, variant = 'secondary', className, type = 'button', ...props }) {
+  return <button {...props} type={type} className={['btn', variant, className].filter(Boolean).join(' ')}>{children}</button>
+}
+
 export function InlineSpinner({ size = 14, color = '#0ea5e9' }) {
   return (
     <span

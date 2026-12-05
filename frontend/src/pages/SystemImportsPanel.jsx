@@ -29,12 +29,9 @@ export default function SystemImportsPanel({
   }
 
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card system-settings-panel" style={{ marginBottom: 16 }}>
       <div style={titleStyle}>Matter Spreadsheet Import</div>
-      <p style={{ color: 'var(--muted,#6b7280)', marginBottom: 12 }}>
-        Upload individual eDiscovery matter workbooks or select an entire folder. Supported files must be .xlsx or a .zip that contains spreadsheets.
-        A detailed report is written to the server for every import.
-      </p>
+
       <FileDropZone
         multiple
         disabled={importing}
@@ -109,7 +106,7 @@ export default function SystemImportsPanel({
                 readOnly
                 value={importLog}
                 style={{ width: '100%', minHeight: 160, fontFamily: 'monospace', fontSize: 12, background: 'var(--card,#0f172a)', color: 'var(--text,#e5e7eb)', border: '1px solid var(--border,#e5e7eb)', borderRadius: 8 }}
-              />
+               className="input"/>
             </div>
           )}
 
@@ -152,42 +149,42 @@ export default function SystemImportsPanel({
             >
               <div style={{ display: 'grid', gap: 12 }}>
                 <div style={{ fontWeight: 700, fontSize: 16 }}>{currentFinalizeCase.name}</div>
-                <label className="field field--full">
+                <label className="field field--full system-field">
                   <span>Legal matter name</span>
                   <input
                     value={currentFinalizeCase.legal_case_name}
                     onChange={(e) => updateImportCaseField(currentFinalizeCase.id, 'legal_case_name', e.target.value)}
                     placeholder="e.g., Doe v. Acme"
-                  />
+                   className="input"/>
                 </label>
-                <label className="field field--full">
+                <label className="field field--full system-field">
                   <span>Requestor email</span>
                   <input
                     type="email"
                     value={currentFinalizeCase.requestor_email}
                     onChange={(e) => updateImportCaseField(currentFinalizeCase.id, 'requestor_email', e.target.value)}
                     placeholder="requestor@company.com"
-                  />
+                   className="input"/>
                 </label>
-                <label className="field field--full">
+                <label className="field field--full system-field">
                   <span>Analyst</span>
                   <select
                     value={currentFinalizeCase.analyst_id || ''}
                     onChange={(e) => updateImportCaseField(currentFinalizeCase.id, 'analyst_id', e.target.value ? Number(e.target.value) : null)}
-                  >
+                   className="input">
                     <option value="">Select analyst</option>
                     {analystOptions.map(opt => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
                     ))}
                   </select>
                 </label>
-                <label className="field field--full">
+                <label className="field field--full system-field">
                   <span>Claimant</span>
                   <input
                     value={currentFinalizeCase.claimant}
                     onChange={(e) => updateImportCaseField(currentFinalizeCase.id, 'claimant', e.target.value)}
                     placeholder="Claimant"
-                  />
+                   className="input"/>
                 </label>
                 {currentFinalizeCase.status && (
                   <div style={{ fontSize: 12, color: currentFinalizeCase.status === 'Saved' ? '#16a34a' : '#475569' }}>

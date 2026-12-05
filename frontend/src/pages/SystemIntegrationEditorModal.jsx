@@ -47,7 +47,7 @@ export default function SystemIntegrationEditorModal({
           <div>
             <div className="integration-editor__eyebrow">Integration settings</div>
             <h2 id="integration-editor-title">{integration.name}</h2>
-            <p>{integration.description}</p>
+
           </div>
           <button type="button" className="integration-icon-button" onClick={onClose} aria-label="Close integration editor" disabled={saving}>
             <X size={20} aria-hidden="true" />
@@ -68,7 +68,7 @@ export default function SystemIntegrationEditorModal({
           </section>
 
           {integration.key === 'person_lookup' && (
-            <label className="integration-editor__provider-field">
+            <label className="integration-editor__provider-field system-field">
               Directory provider
               <select
                 className="input"
@@ -86,8 +86,8 @@ export default function SystemIntegrationEditorModal({
                 <strong>Use Purview for</strong>
                 <span>Select the workflows this connection should handle.</span>
               </div>
-              <label><input type="checkbox" checked={settings.providers?.preservation_provider === 'purview'} onChange={event => updateProvider('preservation_provider', event.target.checked ? 'purview' : 'none')} />Preservation automation</label>
-              <label><input type="checkbox" checked={settings.providers?.search_export_provider === 'purview'} onChange={event => updateProvider('search_export_provider', event.target.checked ? 'purview' : 'none')} />Search exports</label>
+              <label className="system-toggle-field"><input type="checkbox" checked={settings.providers?.preservation_provider === 'purview'} onChange={event => updateProvider('preservation_provider', event.target.checked ? 'purview' : 'none')} />Preservation automation</label>
+              <label className="system-toggle-field"><input type="checkbox" checked={settings.providers?.search_export_provider === 'purview'} onChange={event => updateProvider('search_export_provider', event.target.checked ? 'purview' : 'none')} />Search exports</label>
             </section>
           )}
 

@@ -403,7 +403,12 @@ def sync_legacy_custodian_to_default_hold(
     *,
     changed_fields: Iterable[str] | None = None,
 ) -> models.HoldCustodian | None:
-    """Bridge older custodian writes into existing named-hold memberships only."""
+    """Bridge legacy writes only when their target is unambiguous.
+
+    Custodian preservation/NTP fields aggregate several holds. They cannot be
+    used to overwrite individual holds when there is more than one membership.
+    Consent remains a matter-level workflow.
+    """
     memberships = (
         db.query(models.HoldCustodian)
         .filter(models.HoldCustodian.custodian_id == custodian.id)
@@ -414,7 +419,7 @@ def sync_legacy_custodian_to_default_hold(
     changed = set(changed_fields or [])
     sync_all = not changed
     for membership in memberships:
-        if sync_all or changed.intersection({"ntp_status", "ntp_not_required_reason"}):
+        if len(memberships) == 1 and (sync_all or changed.intersection({"ntp_status", "ntp_not_required_reason"})):
             set_membership_ntp_status(
                 db,
                 membership,
@@ -437,7 +442,7 @@ def sync_legacy_custodian_to_default_hold(
                 field + "_failed",
                 field + "_released",
             }
-            if sync_all or changed.intersection(related_fields):
+            if len(memberships) == 1 and (sync_all or changed.intersection(related_fields)):
                 set_membership_preservation_status(
                     db,
                     membership,

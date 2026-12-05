@@ -6,8 +6,8 @@ import CustodianEmploymentStatusSelect, { isEmploymentStatusOption, normalizeEmp
 const validEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim())
 
 const initialForm = custodian => ({
-  first_name: custodian?.first_name || '',
-  last_name: custodian?.last_name || '',
+  first_name: custodian?.first_name || String(custodian?.name || '').trim().split(/\s+/)[0] || '',
+  last_name: custodian?.last_name || String(custodian?.name || '').trim().split(/\s+/).slice(1).join(' ') || '',
   email: custodian?.email || '',
   campus: custodian?.campus || '',
   department: custodian?.department || '',

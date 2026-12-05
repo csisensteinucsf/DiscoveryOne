@@ -6,10 +6,10 @@ const statusColor = (message) => String(message || '').toLowerCase().includes('u
 
 function WorkflowField({ label, help, children }) {
   return (
-    <label style={{ display: 'block', fontWeight: 700 }}>
+    <label className="system-field" title={help}>
       {label}
       {children}
-      {help && <span style={fieldHelpStyle}>{help}</span>}
+
     </label>
   )
 }
@@ -36,11 +36,9 @@ export default function SystemTicketWorkflowsPanel({
     .map(item => ({ key: item.key, label: item.label || item.key }))
 
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card system-settings-panel" style={{ marginBottom: 16 }}>
       <div style={titleStyle}>Ticket Workflow Catalog</div>
-      <p style={{ color: 'var(--muted,#6b7280)', marginTop: 0, lineHeight: 1.5 }}>
-        Configure the ticket and handoff workflows DiscoveryOne exposes for preservation work. Manual workflows only track status inside DiscoveryOne; external provider workflows can create or reconcile tickets when that integration is enabled and configured.
-      </p>
+
 
       <datalist id="ticket-workflow-preservation-sources">
         {sourceOptions.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
@@ -54,15 +52,10 @@ export default function SystemTicketWorkflowsPanel({
           return (
             <div
               key={`${workflow.key || 'new'}-${index}`}
-              style={{
-                border: '1px solid var(--border,#d1d5db)',
-                borderRadius: 8,
-                padding: 14,
-                background: workflow.enabled === false ? 'rgba(148,163,184,0.08)' : 'var(--panel,#fff)',
-              }}
-            >
+
+             className="system-settings-section">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
+                <label  className="system-toggle-field">
                   <input
                     type="checkbox"
                     checked={workflow.enabled !== false}
@@ -164,7 +157,7 @@ export default function SystemTicketWorkflowsPanel({
                 </WorkflowField>
               </div>
 
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontWeight: 700, marginTop: 12 }}>
+              <label style={{ marginTop: 12 }} className="system-toggle-field">
                 <input
                   type="checkbox"
                   checked={!!workflow.auto_create_on_approval}
@@ -173,11 +166,11 @@ export default function SystemTicketWorkflowsPanel({
                 />
                 <span>
                   Auto-create on case-request approval
-                  <span style={fieldHelpStyle}>When enabled, approving a new-matter or custodian request creates an external ticket for custodians who require this workflow's linked preservation source.</span>
+
                 </span>
               </label>
 
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontWeight: 700, marginTop: 12 }}>
+              <label style={{ marginTop: 12 }} className="system-toggle-field">
                 <input
                   type="checkbox"
                   checked={!!workflow.manual_status_tracking}
@@ -190,7 +183,7 @@ export default function SystemTicketWorkflowsPanel({
                 </span>
               </label>
 
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontWeight: 700, marginTop: 12 }}>
+              <label style={{ marginTop: 12 }} className="system-toggle-field">
                 <input
                   type="checkbox"
                   checked={!!workflow.requires_matched_email}
@@ -199,7 +192,7 @@ export default function SystemTicketWorkflowsPanel({
                 />
                 <span>
                   Requires matched email
-                  <span style={fieldHelpStyle}>Enable this when the workflow should only be offered for custodians with a verified or selected email address.</span>
+
                 </span>
               </label>
 

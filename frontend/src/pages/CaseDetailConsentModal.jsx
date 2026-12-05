@@ -1,5 +1,5 @@
 import Modal from '../components/Modal.jsx'
-import { Badge, Button, Field, Select, TextInput } from './caseDetailControls.jsx'
+import { Badge, ConsentButton as Button, Field, Select, TextInput } from './caseDetailControls.jsx'
 import { formatNameRaw } from './caseDetailUtils.js'
 import { consentStatusLabel, isConsentUnavailableForRequest, normalizeConsentStatus } from './custodianStatusCatalog.js'
 

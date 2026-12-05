@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pencil, Plus, RefreshCw, UsersRound } from 'lucide-react'
+import { Pencil, Plus, RefreshCw, Trash2, UsersRound } from 'lucide-react'
 import Modal from '../components/Modal.jsx'
+import TemplateSelect from '../components/TemplateSelect.jsx'
+import CompactStatusButton from '../components/CompactStatusButton.jsx'
 import CaseDetailHoldSelector from './CaseDetailHoldSelector.jsx'
 import CaseDetailStatusReasonModal from './CaseDetailStatusReasonModal.jsx'
+import HoldBulkStatusModal from './HoldBulkStatusModal.jsx'
 import { useCaseDetailNamedHolds } from './useCaseDetailNamedHolds.js'
 import {
   NTP_STATUS_OPTIONS,
   normalizeNtpStatus,
-  ntpStatusLabel,
 } from './custodianStatusCatalog.js'
 
 const emptyForm = () => ({
@@ -48,11 +50,25 @@ function aggregateWorkflowState(counts = {}, completeStatuses = []) {
   return started || complete ? 'pending' : 'not_started'
 }
 
-function HoldWorkflowSummary({ hold }) {
+function HoldTemplateLabel({ label, name }) {
+  if (!name) return null
+  return <span className="named-hold-template">
+    <span className="named-hold-template__label">{label}:</span> {name}
+  </span>
+}
+
+function HoldWorkflowSummary({ hold, onSendNtp, ntpBusy }) {
   const ntp = aggregateWorkflowState(hold.ntp_counts, ['acknowledged', 'silent', 'na'])
   return (
     <div className="named-hold-workflow-summary" aria-label={'NTP status for ' + hold.name}>
-      <StatusBadge status={ntp}>NTP: {ntp === 'active' ? 'complete' : ntp.replaceAll('_', ' ')}</StatusBadge>
+      {onSendNtp && hold.status === 'active' ? (
+        <button type="button" className={'hold-status-badge hold-ntp-summary-button is-' + ntp.replaceAll('_', '-')}
+          aria-label={'Send NTPs for ' + hold.name} title={'Open NTPs for ' + hold.name}
+          disabled={ntpBusy} onClick={() => onSendNtp(hold)}>
+          NTP: {ntp === 'active' ? 'complete' : ntp.replaceAll('_', ' ')}
+        </button>
+      ) : <StatusBadge status={ntp}>NTP: {ntp === 'active' ? 'complete' : ntp.replaceAll('_', ' ')}</StatusBadge>}
+      <HoldTemplateLabel label="NTP template" name={hold.ntp_template_name} />
     </div>
   )
 }
@@ -82,8 +98,16 @@ export default function CaseDetailNamedHoldsTab({
   showToast,
   initialHoldId = null,
   onHoldDataChanged,
+  onSendNtp,
+  ntpBusy = false,
 }) {
   const holds = useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutationComplete: onHoldDataChanged })
+  const [deleteHold, setDeleteHold] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [preservationTemplates, setPreservationTemplates] = useState([])
+  const [ntpTemplates, setNtpTemplates] = useState([])
+  const [templatesError, setTemplatesError] = useState('')
+  const [templatesLoading, setTemplatesLoading] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [editHold, setEditHold] = useState(null)
   const [memberHold, setMemberHold] = useState(null)
@@ -91,6 +115,8 @@ export default function CaseDetailNamedHoldsTab({
   const [selectedCustodians, setSelectedCustodians] = useState([])
   const [statusReasonRequest, setStatusReasonRequest] = useState(null)
   const [selectedHoldId, setSelectedHoldId] = useState(null)
+  const [bulkCustodianIds, setBulkCustodianIds] = useState([])
+  const [bulkOpen, setBulkOpen] = useState(false)
 
   useEffect(() => {
     if (initialHoldId) setSelectedHoldId(initialHoldId)
@@ -107,6 +133,37 @@ export default function CaseDetailNamedHoldsTab({
     [holds.namedHolds, selectedHoldId],
   )
   const visibleNamedHolds = selectedHold ? [selectedHold] : []
+  const bulkMembers = (selectedHold?.custodians || []).filter(member => bulkCustodianIds.includes(member.custodian_id))
+  const allMembersSelected = !!selectedHold?.custodians?.length && bulkMembers.length === selectedHold.custodians.length
+  useEffect(() => {
+    setBulkCustodianIds([])
+    setBulkOpen(false)
+  }, [caseId, selectedHold?.id])
+  const sourceColumns = useMemo(() => {
+    const sources = new Map()
+    for (const source of selectedHold?.source_totals || []) sources.set(source.source_key, source)
+    for (const member of selectedHold?.custodians || []) {
+      for (const source of member.preservation_sources || []) sources.set(source.source_key, source)
+    }
+    return [...sources.values()].sort((a, b) => a.source_label.localeCompare(b.source_label))
+  }, [selectedHold])
+
+  useEffect(() => {
+    if (!createOpen && !editHold) return
+    let cancelled = false
+    setTemplatesLoading(true)
+    setTemplatesError('')
+    Promise.all(['/ntp/templates', '/preservation/templates'].map(async path => {
+      const response = await fetch(apiBase + path, { credentials: 'include' })
+      if (!response.ok) throw new Error('Unable to load hold templates. Close and reopen this form to retry.')
+      const data = await response.json()
+      return Array.isArray(data) ? data : []
+    }))
+      .then(([ntp, preservation]) => { if (!cancelled) { setNtpTemplates(ntp); setPreservationTemplates(preservation) } })
+      .catch(error => { if (!cancelled) setTemplatesError(error.message) })
+      .finally(() => { if (!cancelled) setTemplatesLoading(false) })
+    return () => { cancelled = true }
+  }, [apiBase, createOpen, editHold])
 
   const openCreate = () => {
     setForm(emptyForm())
@@ -207,7 +264,6 @@ export default function CaseDetailNamedHoldsTab({
           <h3>Holds</h3>
           <p>
             {holds.namedHoldTotals.active || 0} active of {holds.namedHoldTotals.holds || 0} total holds.
-            Custodians may belong to more than one hold.
           </p>
         </div>
         <div className="row" style={{ gap: 8 }}>
@@ -229,13 +285,13 @@ export default function CaseDetailNamedHoldsTab({
         </div>
       </div>
 
-      {holds.namedHoldsError && <div className="alert error">{holds.namedHoldsError}</div>}
+      {holds.namedHoldsError && <div role="alert" className="alert error">{holds.namedHoldsError}</div>}
       {holds.namedHoldsLoading && !holds.namedHolds.length && <p>Loading holds...</p>}
 
       <CaseDetailHoldSelector
         holds={holds.namedHolds}
         selectedHoldId={selectedHold?.id}
-        onSelect={setSelectedHoldId}
+        onSelect={holdId => { if (!holds.namedHoldBusy) setSelectedHoldId(holdId) }}
         ariaLabel="Select Hold workspace"
       />
 
@@ -243,23 +299,21 @@ export default function CaseDetailNamedHoldsTab({
         {visibleNamedHolds.map(hold => (
           <section className="named-hold-section" key={hold.id}>
             <div className="named-hold-section__header">
-              <div>
-                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <div className="named-hold-section__heading">
+                <div className="named-hold-title-line">
                   <h4>{hold.name}</h4>
                   <StatusBadge status={hold.status}>{hold.status}</StatusBadge>
                   <span className="muted">{hold.custodian_count} custodians</span>
                 </div>
                 {hold.description && <p>{hold.description}</p>}
-                {(hold.ntp_template_name || hold.preservation_template_name) && (
-                  <p className="named-hold-template-line">
-                    NTP template: {hold.ntp_template_name || 'Not selected'} | Preservation template: {hold.preservation_template_name || 'Not selected'}
-                  </p>
-                )}
               </div>
               {!isReadOnly && (
-                <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                <div className="row named-hold-section__actions" style={{ gap: 6, flexWrap: 'wrap' }}>
                   <button type="button" className="icon-button" title="Edit hold" aria-label={'Edit ' + hold.name} onClick={() => openEdit(hold)}>
                     <Pencil size={17} aria-hidden="true" />
+                  </button>
+                  <button type="button" className="icon-button" title="Delete hold" aria-label={'Delete ' + hold.name} onClick={() => { setDeleteError(''); setDeleteHold(hold) }} disabled={holds.namedHoldBusy}>
+                    <Trash2 size={17} aria-hidden="true" />
                   </button>
                   <button type="button" className="icon-button" title="Assign custodians" aria-label={'Assign custodians to ' + hold.name} onClick={() => openMembers(hold)}>
                     <UsersRound size={17} aria-hidden="true" />
@@ -268,72 +322,74 @@ export default function CaseDetailNamedHoldsTab({
               )}
             </div>
 
-            <HoldWorkflowSummary hold={hold} />
+            <HoldWorkflowSummary hold={hold} onSendNtp={onSendNtp} ntpBusy={ntpBusy} />
 
             <details className="named-hold-workspace-details" open>
               <summary>Hold workspace details</summary>
               <h5>Preservation</h5>
-              <SourceTotals totals={hold.source_totals} />
-              <h5>Custodians</h5>
+              <div className="named-hold-preservation-summary">
+                <SourceTotals totals={hold.source_totals} />
+                <HoldTemplateLabel label="Preservation template" name={hold.preservation_template_name || hold.preservation_plan?.name} />
+              </div>
+              <div className="hold-bulk-toolbar">
+                <h5>Custodians</h5>
+                {!isReadOnly && !!hold.custodians?.length && <div className="hold-bulk-toolbar__actions">
+                  <span className="muted" aria-live="polite">{bulkMembers.length} selected</span>
+                  {!!bulkMembers.length && <button type="button" className="btn secondary" disabled={holds.namedHoldBusy} onClick={() => setBulkCustodianIds([])}>Clear</button>}
+                  <button type="button" className="btn secondary" disabled={!bulkMembers.length || holds.namedHoldBusy} onClick={() => setBulkOpen(true)}>Update selected</button>
+                </div>}
+              </div>
               <div className="table-scroll named-hold-members">
-              <table className="table">
+              <table className="table named-hold-status-table" aria-label="Custodian hold statuses">
                 <thead>
                   <tr>
-                    <th>Custodian</th>
-                    <th>NTP</th>
-                    <th>Preservation Sources</th>
+                    <th scope="col" className="named-hold-status-table__person">
+                      <div className="hold-custodian-select">
+                        {!isReadOnly && <input type="checkbox" aria-label={'Select all custodians in ' + hold.name}
+                          checked={allMembersSelected} ref={input => { if (input) input.indeterminate = !!bulkMembers.length && !allMembersSelected }}
+                          disabled={holds.namedHoldBusy || !hold.custodians?.length}
+                          onChange={event => setBulkCustodianIds(event.target.checked ? hold.custodians.map(member => member.custodian_id) : [])} />}
+                        Custodian
+                      </div>
+                    </th>
+                    <th scope="col">NTP</th>
+                    {sourceColumns.map(source => <th scope="col" key={source.source_key}>{source.source_label}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {(hold.custodians || []).map(member => (
                     <tr key={member.membership_id}>
-                      <td>
-                        <strong>{member.name || member.email || 'Unnamed custodian'}</strong>
-                        <div className="muted">{member.email || '-'}</div>
-                      </td>
-                      <td>
-                        {isReadOnly ? ntpStatusLabel(member.ntp_status) : (
-                          <select
-                            value={normalizeNtpStatus(member.ntp_status)}
-                            onChange={event => updateNtpStatus(hold, member, event.target.value)}
-                            disabled={holds.namedHoldBusy}
-                          >
-                            {NTP_STATUS_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                          </select>
-                        )}
-                      </td>
-                      <td>
-                        <div className="named-hold-source-controls">
-                          {(member.preservation_sources || []).map(source => (
-                            <label key={source.source_key}>
-                              <span>{source.source_label}</span>
-                              {isReadOnly ? (
-                                <StatusBadge status={source.status}>{source.status.replaceAll('_', ' ')}</StatusBadge>
-                              ) : (
-                                <select
-                                  value={source.status}
-                                  onChange={event => holds.updateNamedHoldPreservation(
-                                    hold.id,
-                                    member.custodian_id,
-                                    source.source_key,
-                                    event.target.value,
-                                  )}
-                                  disabled={holds.namedHoldBusy}
-                                  className={'preservation-status-select is-' + source.status.replaceAll('_', '-')}
-                                >
-                                  {SOURCE_STATUS_OPTIONS.map(option => (
-                                    <option key={option.value} value={option.value}>{option.label}</option>
-                                  ))}
-                                </select>
-                              )}
-                            </label>
-                          ))}
+                      <td className="named-hold-status-table__person">
+                        <div className="hold-custodian-select">
+                          {!isReadOnly && <input type="checkbox" aria-label={'Select ' + (member.name || member.email || 'custodian')}
+                            checked={bulkCustodianIds.includes(member.custodian_id)} disabled={holds.namedHoldBusy}
+                            onChange={event => {
+                              const checked = event.target.checked
+                              setBulkCustodianIds(current => checked ? [...new Set([...current, member.custodian_id])] : current.filter(id => id !== member.custodian_id))
+                            }} />}
+                          <div><strong>{member.name || member.email || 'Unnamed custodian'}</strong>
+                            <div className="muted">{member.email || '-'}</div></div>
                         </div>
                       </td>
+                      <td>
+                        <CompactStatusButton value={normalizeNtpStatus(member.ntp_status)} options={NTP_STATUS_OPTIONS}
+                          label={'NTP for ' + (member.name || member.email)} readOnly={isReadOnly}
+                          disabled={holds.namedHoldBusy} onChange={value => updateNtpStatus(hold, member, value)} />
+                      </td>
+                      {sourceColumns.map(column => {
+                        const source = (member.preservation_sources || []).find(item => item.source_key === column.source_key)
+                        return <td key={column.source_key}>
+                          {source ? <CompactStatusButton value={source.status} options={SOURCE_STATUS_OPTIONS}
+                            label={column.source_label + ' preservation for ' + (member.name || member.email)}
+                            readOnly={isReadOnly} disabled={holds.namedHoldBusy}
+                            onChange={value => holds.updateNamedHoldPreservation(hold.id, member.custodian_id, source.source_key, value)} />
+                            : <span className="muted" aria-label="Not tracked">-</span>}
+                        </td>
+                      })}
                     </tr>
                   ))}
                   {!hold.custodians?.length && (
-                    <tr><td colSpan={3}>No custodians are assigned to this hold.</td></tr>
+                    <tr><td colSpan={2 + sourceColumns.length}>No custodians are assigned to this hold.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -342,6 +398,14 @@ export default function CaseDetailNamedHoldsTab({
           </section>
         ))}
       </div>
+
+      {bulkOpen && selectedHold && !isReadOnly && <HoldBulkStatusModal hold={selectedHold} members={bulkMembers}
+        sources={sourceColumns} sourceStatusOptions={SOURCE_STATUS_OPTIONS} busy={holds.namedHoldBusy}
+        onClose={() => setBulkOpen(false)} onApply={async payload => {
+          const result = await holds.bulkUpdateNamedHoldStatus({ ...payload, holdId: selectedHold.id, custodianIds: bulkMembers.map(member => member.custodian_id) })
+          if (result) setBulkCustodianIds(result.failed.map(failure => failure.custodianId))
+          return result
+        }} />}
 
       <Modal
         open={createOpen || !!editHold}
@@ -355,6 +419,7 @@ export default function CaseDetailNamedHoldsTab({
           </div>
         )}
       >
+        {templatesError && <div className="alert error">{templatesError}</div>}
         <form id="named-hold-form" onSubmit={editHold ? submitEdit : submitCreate} className="named-hold-form">
           <label>
             Hold Name
@@ -375,14 +440,36 @@ export default function CaseDetailNamedHoldsTab({
             </label>
           )}
           <label>
-            NTP Template Name
-            <input className="input" value={form.ntp_template_name} onChange={event => setForm(current => ({ ...current, ntp_template_name: event.target.value }))} />
+            NTP Template
+            <TemplateSelect templateType="ntp" className="input" value={form.ntp_template_name} disabled={templatesLoading} onChange={event => setForm(current => ({ ...current, ntp_template_name: event.target.value }))}>
+              <option value="">{templatesLoading ? 'Loading templates...' : 'No template selected'}</option>
+              {form.ntp_template_name && !ntpTemplates.some(template => template.name === form.ntp_template_name) && <option value={form.ntp_template_name}>{form.ntp_template_name} (saved selection)</option>}
+              {ntpTemplates.map(template => <option key={template.id} value={template.name}>{template.name}</option>)}
+            </TemplateSelect>
           </label>
           <label>
-            Preservation Template Name
-            <input className="input" value={form.preservation_template_name} onChange={event => setForm(current => ({ ...current, preservation_template_name: event.target.value }))} />
+            Preservation Template
+            <TemplateSelect templateType="preservation" className="input" value={form.preservation_template_name} disabled={templatesLoading} onChange={event => setForm(current => ({ ...current, preservation_template_name: event.target.value }))}>
+              <option value="">{templatesLoading ? 'Loading templates...' : 'No template selected'}</option>
+              {form.preservation_template_name && !preservationTemplates.some(template => template.name === form.preservation_template_name) && <option value={form.preservation_template_name}>{form.preservation_template_name} (saved selection)</option>}
+              {preservationTemplates.map(template => <option key={template.id} value={template.name}>{template.name}</option>)}
+            </TemplateSelect>
           </label>
         </form>
+      </Modal>
+
+      <Modal open={!!deleteHold} title="Delete Hold" onClose={() => { if (!holds.namedHoldBusy) setDeleteHold(null) }} width={480}
+        footer={<div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
+          <button type="button" className="btn secondary" disabled={holds.namedHoldBusy} onClick={() => setDeleteHold(null)}>Cancel</button>
+          <button type="button" className="btn danger" disabled={holds.namedHoldBusy} onClick={async () => {
+            setDeleteError('')
+            if (await holds.deleteNamedHold(deleteHold.id)) { setDeleteHold(null); setSelectedHoldId(null) }
+            else setDeleteError('The hold was not deleted. Check the error above and try again.')
+          }}>{holds.namedHoldBusy ? 'Deleting...' : 'Delete Hold'}</button>
+        </div>}>
+        {deleteError && <div role="alert" className="alert error">{holds.namedHoldsError || deleteError}</div>}
+        <p>Delete <strong>{deleteHold?.name}</strong>? This cannot be undone.</p>
+        <p className="muted">Remove its custodian and search assignments first. The matter must retain at least one hold. This does not release preservation in connected services.</p>
       </Modal>
 
       <CaseDetailStatusReasonModal

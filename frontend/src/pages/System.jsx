@@ -1,6 +1,7 @@
 // frontend/src/pages/System.jsx
 import { useEffect, useState, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import useTemplateCreationRequest from '../components/useTemplateCreationRequest.js'
 import { useAuth } from '../auth.jsx'
 import Modal from '../components/Modal.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
@@ -15,6 +16,7 @@ import { SystemBackupsPanel, SystemBrandingPanel } from './SystemBackupBrandingP
 import SystemImportsPanel from './SystemImportsPanel.jsx'
 import { SystemCaseNamingPanel, SystemPreservationPanel } from './SystemPreservationPanel.jsx'
 import SystemNtpPanel from './SystemNtpPanel.jsx'
+import SystemPreservationTemplatesPanel from './SystemPreservationTemplatesPanel.jsx'
 import { SystemNotificationsPanel, SystemSmtpPanel } from './SystemMessagingPanels.jsx'
 import SystemClamavPanel from './SystemClamavPanel.jsx'
 import SystemPreferencesPanel from './SystemPreferencesPanel.jsx'
@@ -36,7 +38,7 @@ import { useSystemInstitutionWorkflow } from './useSystemInstitutionWorkflow.js'
 import { normalizeGroupValue } from './systemUtils.js'
 export default function System({ apiBase = '/api' }) {
 
-  const { user, refreshUser, authConfig } = useAuth()
+  const { user, refreshUser, authConfig, logout } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const { showToast } = useToast()
   const role = user?.role || (user?.is_admin ? 'sys_admin' : 'analyst')
@@ -124,8 +126,8 @@ export default function System({ apiBase = '/api' }) {
     ntpTemplates,
     ntpTemplatesLoading,
     ntpGroupOptions,
-    ntpGroupInput,
-    setNtpGroupInput,
+    ntpSelectedGroup,
+    setNtpSelectedGroup,
     templateForm,
     setTemplateForm,
     templateBodyRef,
@@ -140,8 +142,7 @@ export default function System({ apiBase = '/api' }) {
     captureTemplateSelection,
     insertTemplateVariable,
     removeTemplateGroup,
-    toggleTemplateGroupOption,
-    handleAddGroupInput,
+    addSelectedTemplateGroup,
     templateAccessible,
     templateDeletable,
     loadTemplates,
@@ -160,6 +161,7 @@ export default function System({ apiBase = '/api' }) {
     normalizeGroupValue,
     showToast,
   })
+  useTemplateCreationRequest('ntp', openTemplateModal, canManageNtp || canRequestorManageNtp)
   const {
     logos,
     activeLogo,
@@ -250,6 +252,7 @@ export default function System({ apiBase = '/api' }) {
     apiBase,
     user,
     refreshUser,
+    logout,
     authConfig,
     showToast,
     canManageUsers,
@@ -423,6 +426,7 @@ export default function System({ apiBase = '/api' }) {
       views: [
         { id: 'case_templates', label: 'New Matter Templates' },
         { id: 'ntp', label: 'NTP Templates' },
+        { id: 'preservation_templates', label: 'Preservation Templates' },
         { id: 'matter_types', label: 'Matter Types' },
         { id: 'notifications', label: 'Notification Templates' },
         { id: 'email_intake_templates', label: 'Email Intake Templates' },
@@ -476,7 +480,7 @@ export default function System({ apiBase = '/api' }) {
   }, [activeTab, isSysAdmin, loadClamavMonitor])
 
   const adminOnlyCard = (message) => (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card system-settings-panel" style={{ marginBottom: 16 }}>
       <p style={{ color: 'var(--muted,#6b7280)', margin: 0 }}>{message || 'Only system administrators can access this section.'}</p>
     </div>
   )
@@ -484,7 +488,7 @@ export default function System({ apiBase = '/api' }) {
   const titleStyle = { fontSize: 20, fontWeight: 700, marginBottom: 12 }
   const labelStyle = { fontSize: 16, fontWeight: 600, marginTop: 4, marginBottom: 8 }
   return (
-    <div style={{ padding: 24 }}>
+    <div className="system-workspace" style={{ padding: 24 }}>
       <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 16 }}>System Management</h1>
 
       <div className="system-section-nav" role="tablist" aria-label="System sections">
@@ -529,7 +533,7 @@ export default function System({ apiBase = '/api' }) {
         />
       )}
       {status && (
-        <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card system-settings-panel" style={{ marginBottom: 16 }}>
           <span style={{ color: 'var(--muted,#6b7280)' }}>{status}</span>
         </div>
       )}
@@ -626,6 +630,12 @@ export default function System({ apiBase = '/api' }) {
           showToast={showToast}
           onOpenSmtp={() => selectSystemView('integrations', 'smtp')}
         />
+      )}
+
+      {activeTab === 'preservation_templates' && (
+        isSysAdmin
+          ? <SystemPreservationTemplatesPanel apiBase={apiBase} sources={preservationSourcePayload} />
+          : adminOnlyCard('Only system administrators can manage preservation templates.')
       )}
 
       {activeTab === 'case_templates' && (
@@ -857,10 +867,9 @@ export default function System({ apiBase = '/api' }) {
         formatGroupLabel={formatGroupLabel}
         removeTemplateGroup={removeTemplateGroup}
         ntpGroupOptions={ntpGroupOptions}
-        toggleTemplateGroupOption={toggleTemplateGroupOption}
-        ntpGroupInput={ntpGroupInput}
-        setNtpGroupInput={setNtpGroupInput}
-        handleAddGroupInput={handleAddGroupInput}
+        ntpSelectedGroup={ntpSelectedGroup}
+        setNtpSelectedGroup={setNtpSelectedGroup}
+        addSelectedTemplateGroup={addSelectedTemplateGroup}
         userGroup={userGroup}
         captureTemplateSelection={captureTemplateSelection}
         setShowVarModal={setShowVarModal}

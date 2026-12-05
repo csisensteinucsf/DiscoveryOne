@@ -4,6 +4,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from typing import Dict, Any, List, Tuple
 import json
+import csv
+import io
+from fastapi.responses import Response
 
 from .database import get_db
 from . import models
@@ -382,16 +385,7 @@ def get_logs(
     return {"items": items, "total": total, "page": page, "per_page": per_page}
 
 
-@router.get("/matter/{case_id}")
-def get_matter_logs(
-    case_id: int,
-    page: int = Query(1, ge=1),
-    per_page: int = Query(50, ge=1, le=200),
-    category: str | None = Query(None),
-    action: str | None = Query(None),
-    db: Session = Depends(get_db),
-    user = Depends(get_current_user),
-):
+def _require_matter_log_access(db, user, case_id):
     if is_requestor(user) or is_tech(user):
         raise HTTPException(status_code=403, detail="Matter logs are available to analysts and system administrators")
     visible_ids = get_visible_case_ids(user, db)
@@ -399,9 +393,61 @@ def get_matter_logs(
         raise HTTPException(status_code=404, detail="Matter not found")
     if db.get(models.Case, case_id) is None:
         raise HTTPException(status_code=404, detail="Matter not found")
+
+
+@router.get("/matter/{case_id}/export")
+def export_matter_logs(
+    case_id: int,
+    category: str | None = Query(None),
+    action: str | None = Query(None),
+    actor_id: int | None = Query(None),
+    ip: str | None = Query(None),
+    contains: str | None = Query(None),
+    db: Session = Depends(get_db),
+    user = Depends(get_current_user),
+):
+    _require_matter_log_access(db, user, case_id)
+    filters = dict(scope={"mode": "admin"}, case_id=case_id, category=category,
+                   action=action, actor_id=actor_id, ip=ip, contains=contains)
+    # One fetch includes every matching entry, rather than only the visible page.
+    total = _count(db, **filters)
+    rows = _fetch(db, max(total, 1), 0, **filters)
+    output = io.StringIO(newline="")
+    output.write("\ufeff")
+    writer = csv.writer(output)
+    fields = ["id", "created_at", "username", "actor_id", "action", "target_type",
+              "target_id", "request_ip", "user_agent", "details"]
+    writer.writerow(fields)
+    for row in rows:
+        values = []
+        for field in fields:
+            value = row.get(field)
+            if isinstance(value, (dict, list)):
+                value = json.dumps(value, ensure_ascii=False, default=str)
+            values.append(_csv_safe_cell(value))
+        writer.writerow(values)
+    return Response(output.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="matter-{case_id}-logs.csv"',
+                             "Cache-Control": "no-store"})
+
+
+@router.get("/matter/{case_id}")
+def get_matter_logs(
+    case_id: int,
+    page: int = Query(1, ge=1),
+    per_page: int = Query(50, ge=1, le=200),
+    category: str | None = Query(None),
+    action: str | None = Query(None),
+    actor_id: int | None = Query(None),
+    ip: str | None = Query(None),
+    contains: str | None = Query(None),
+    db: Session = Depends(get_db),
+    user = Depends(get_current_user),
+):
+    _require_matter_log_access(db, user, case_id)
     scope = {"mode": "admin"}
-    total = _count(db, scope=scope, action=action, category=category, case_id=case_id)
-    items = _fetch(db, per_page, (page - 1) * per_page, scope=scope, action=action, category=category, case_id=case_id)
+    total = _count(db, scope=scope, action=action, category=category, case_id=case_id, actor_id=actor_id, ip=ip, contains=contains)
+    items = _fetch(db, per_page, (page - 1) * per_page, scope=scope, action=action, category=category, case_id=case_id, actor_id=actor_id, ip=ip, contains=contains)
     return {"items": items, "total": total, "page": page, "per_page": per_page}
 
 

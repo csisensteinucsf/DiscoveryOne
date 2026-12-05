@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Modal from '../components/Modal.jsx'
+import { Pencil } from 'lucide-react'
+import EditCustodianProfileModal from './EditCustodianProfileModal.jsx'
 
 function DetailRow({ label, value }) {
   return (
@@ -10,7 +12,8 @@ function DetailRow({ label, value }) {
   )
 }
 
-export default function CustodianProfileModal({ apiBase = '/api', custodian, onClose }) {
+export default function CustodianProfileModal({ apiBase = '/api', custodian, onClose, onSaved }) {
+  const [editOpen, setEditOpen] = useState(false)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -25,6 +28,8 @@ export default function CustodianProfileModal({ apiBase = '/api', custodian, onC
   useEffect(() => {
     if (!key) return
     let cancelled = false
+    setData(null)
+    setEditOpen(false)
     setLoading(true)
     setError('')
     fetch(apiBase + '/custodians/detail?' + key, { credentials: 'include' })
@@ -41,6 +46,13 @@ export default function CustodianProfileModal({ apiBase = '/api', custodian, onC
   const matters = data?.cases || []
   const preservation = data?.holds || {}
 
+  if (editOpen && data) return <EditCustodianProfileModal apiBase={apiBase} custodian={data}
+    onClose={() => setEditOpen(false)} onSaved={updated => {
+      setData(updated)
+      setEditOpen(false)
+      onSaved?.(updated)
+    }} />
+
   return (
     <Modal
       open={!!custodian}
@@ -54,7 +66,10 @@ export default function CustodianProfileModal({ apiBase = '/api', custodian, onC
       {!loading && !error && data && (
         <div className="custodian-profile-modal">
           <section className="custodian-profile-modal__section">
-            <h4>Details</h4>
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <h4>Details</h4>
+              {data.can_edit && <button type="button" className="icon-button" title="Edit custodian" aria-label="Edit custodian" onClick={() => setEditOpen(true)}><Pencil size={17} aria-hidden="true" /></button>}
+            </div>
             <div className="custodian-profile-modal__grid">
               <DetailRow label="First name" value={data.first_name} />
               <DetailRow label="Last name" value={data.last_name} />

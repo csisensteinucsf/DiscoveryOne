@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { applyBulkHoldStatus, holdStatusRequest } from './namedHoldBulkStatus.js'
 
 async function responseError(response, fallback) {
   const body = await response.json().catch(() => null)
@@ -9,6 +10,8 @@ async function responseError(response, fallback) {
 }
 
 export function useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutationComplete }) {
+  const requestVersion = useRef(0)
+  const deletedHoldIds = useRef(new Set())
   const [namedHolds, setNamedHolds] = useState([])
   const [namedHoldTotals, setNamedHoldTotals] = useState({})
   const [namedHoldsLoading, setNamedHoldsLoading] = useState(false)
@@ -17,18 +20,21 @@ export function useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutation
 
   const loadNamedHolds = useCallback(async () => {
     if (!caseId) return
+    const version = ++requestVersion.current
     setNamedHoldsLoading(true)
     setNamedHoldsError('')
     try {
-      const response = await fetch(apiBase + '/cases/' + caseId + '/holds', { credentials: 'include' })
+      const response = await fetch(apiBase + '/cases/' + caseId + '/holds', { credentials: 'include', cache: 'no-store' })
       if (!response.ok) throw new Error(await responseError(response, 'Unable to load holds'))
       const data = await response.json()
-      setNamedHolds(Array.isArray(data?.holds) ? data.holds : [])
-      setNamedHoldTotals(data?.totals || {})
+      if (version !== requestVersion.current) return
+      const list = (Array.isArray(data?.holds) ? data.holds : []).filter(hold => !deletedHoldIds.current.has(String(hold.id)))
+      setNamedHolds(list)
+      setNamedHoldTotals({ ...data?.totals, holds: list.length, active: list.filter(hold => hold.status === 'active').length })
     } catch (error) {
-      setNamedHoldsError(error?.message || 'Unable to load holds')
+      if (version === requestVersion.current) setNamedHoldsError(error?.message || 'Unable to load holds')
     } finally {
-      setNamedHoldsLoading(false)
+      if (version === requestVersion.current) setNamedHoldsLoading(false)
     }
   }, [apiBase, caseId])
 
@@ -38,6 +44,8 @@ export function useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutation
 
   const mutate = useCallback(async (path, options, successMessage) => {
     setNamedHoldBusy(true)
+    setNamedHoldsError('')
+    ++requestVersion.current
     try {
       const response = await fetch(apiBase + '/cases/' + caseId + '/holds' + path, {
         credentials: 'include',
@@ -52,12 +60,46 @@ export function useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutation
       if (successMessage) showToast(successMessage, { variant: 'success' })
       return true
     } catch (error) {
+      setNamedHoldsError(error?.message || 'Hold update failed')
       showToast(error?.message || 'Hold update failed', { variant: 'error' })
       return false
     } finally {
       setNamedHoldBusy(false)
+      setNamedHoldsLoading(false)
     }
   }, [apiBase, caseId, loadNamedHolds, onMutationComplete, showToast])
+
+  const deleteNamedHold = useCallback(async holdId => {
+    if (namedHoldBusy) return false
+    setNamedHoldBusy(true)
+    setNamedHoldsError('')
+    ++requestVersion.current
+    try {
+      const response = await fetch(apiBase + '/cases/' + caseId + '/holds/' + holdId, {
+        method: 'DELETE', credentials: 'include',
+      })
+      if (!response.ok) throw new Error(await responseError(response, 'Unable to delete hold'))
+      const result = await response.json()
+      if (result?.ok !== true) throw new Error('The server did not confirm that the hold was deleted.')
+      // A response from a GET started before DELETE must not restore this row.
+      deletedHoldIds.current.add(String(holdId))
+      const list = namedHolds.filter(hold => String(hold.id) !== String(holdId))
+      setNamedHolds(list)
+      setNamedHoldTotals(current => ({ ...current, holds: list.length, active: list.filter(hold => hold.status === 'active').length }))
+      await loadNamedHolds()
+      try { await onMutationComplete?.() } catch {
+        setNamedHoldsError('Hold deleted. Refresh the matter to reload related views.')
+      }
+      showToast('Hold deleted.', { variant: 'success' })
+      return true
+    } catch (error) {
+      setNamedHoldsError(error?.message || 'Unable to delete hold')
+      return false
+    } finally {
+      setNamedHoldBusy(false)
+      setNamedHoldsLoading(false)
+    }
+  }, [apiBase, caseId, loadNamedHolds, namedHoldBusy, namedHolds, onMutationComplete, showToast])
 
   const createNamedHold = useCallback(payload => mutate('', {
     method: 'POST',
@@ -81,19 +123,35 @@ export function useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutation
   ), [mutate])
 
   const updateNamedHoldPreservation = useCallback((holdId, custodianId, sourceKey, status) => {
-    const basePath = '/' + holdId + '/custodians/' + custodianId + '/preservation/' + encodeURIComponent(sourceKey)
+    const { path, ...options } = holdStatusRequest({ holdId, custodianId, sourceKey, status })
     const useAutomation = status === 'pending' || status === 'released'
     return mutate(
-      basePath + (useAutomation ? '/automation' : ''),
-      {
-        method: useAutomation ? 'POST' : 'PUT',
-        body: JSON.stringify(useAutomation ? { enabled: status === 'pending' } : { status }),
-      },
+      path,
+      options,
       useAutomation
         ? (status === 'pending' ? 'Preservation hold started.' : 'Preservation hold released.')
         : 'Preservation status updated.',
     )
   }, [mutate])
+
+  const bulkUpdateNamedHoldStatus = useCallback(async payload => {
+    if (namedHoldBusy) return null
+    setNamedHoldBusy(true)
+    setNamedHoldsError('')
+    ++requestVersion.current
+    try {
+      const result = await applyBulkHoldStatus({ apiBase, caseId, ...payload })
+      await loadNamedHolds()
+      try { await onMutationComplete?.() } catch {
+        setNamedHoldsError('Status updates saved. Refresh the matter to reload related views.')
+      }
+      const message = `${result.updated.length} custodian${result.updated.length === 1 ? '' : 's'} updated${result.failed.length ? `; ${result.failed.length} failed` : ''}.`
+      showToast(message, { variant: result.failed.length ? 'error' : 'success' })
+      return result
+    } finally {
+      setNamedHoldBusy(false)
+    }
+  }, [apiBase, caseId, loadNamedHolds, namedHoldBusy, onMutationComplete, showToast])
 
   const updateNamedHoldWorkflow = useCallback((holdId, custodianId, payload) => mutate(
     '/' + holdId + '/custodians/' + custodianId + '/workflow',
@@ -116,9 +174,11 @@ export function useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutation
     loadNamedHolds,
     createNamedHold,
     updateNamedHold,
+    deleteNamedHold,
     addNamedHoldCustodians,
     removeNamedHoldCustodian,
     updateNamedHoldPreservation,
+    bulkUpdateNamedHoldStatus,
     updateNamedHoldWorkflow,
     setNamedHoldSearches,
   }

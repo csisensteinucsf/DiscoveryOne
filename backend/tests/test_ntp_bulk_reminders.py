@@ -105,6 +105,11 @@ def test_bulk_reactivate_ntp_reminders_updates_eligible_and_reports_failures(db_
     db_session.commit()
     membership1 = db_session.query(models.HoldCustodian).filter_by(hold_id=hold.id, custodian_id=cust1.id).one()
     membership2 = db_session.query(models.HoldCustodian).filter_by(hold_id=hold.id, custodian_id=cust2.id).one()
+    # These notice events belong to this hold, rather than an aggregate
+    # custodian status inherited when the hold was created.
+    membership1.ntp_status = "sent"
+    membership2.ntp_status = "acknowledged"
+    db_session.commit()
     reminder1 = _create_reminder(
         db_session,
         case_id=case.id,

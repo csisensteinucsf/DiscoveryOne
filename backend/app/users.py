@@ -305,10 +305,10 @@ def update_user(
     allow_admin_fields = is_sys_admin(actor)
     if not editing_self and not allow_admin_fields:
         raise HTTPException(status_code=403, detail="Admin privileges required")
-    if editing_self and payload.password:
+    if editing_self and payload.password and not allow_admin_fields:
         raise HTTPException(
             status_code=403,
-            detail="Self-service password changes are disabled. Ask another system administrator to reset the password or use the configured seed admin password.",
+            detail="Only system administrators can change their own passwords. Ask a system administrator to reset your password.",
         )
 
     original_username = u.username
@@ -449,6 +449,15 @@ def update_user(
 
     # Audit
     try:
+        if password_changed:
+            log_event(
+                db,
+                action="user_password_change",
+                actor_id=actor.id,
+                target_type="user",
+                target_id=u.id,
+                request=request,
+            )
         details = {
             "target_username": u.username,
             "target_email": getattr(u, "email", None),
@@ -513,12 +522,6 @@ def reset_password(
     user = db.get(models.User, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    editing_self = actor.id == user_id
-    if editing_self:
-        raise HTTPException(
-            status_code=403,
-            detail="Self-service password changes are disabled. Ask another system administrator to reset the password or use the configured seed admin password.",
-        )
     if not is_sys_admin(actor):
         raise HTTPException(status_code=403, detail="Admin privileges required")
     user.password_hash = hash_password(pw)
