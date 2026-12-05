@@ -9,6 +9,7 @@ import {
 } from './caseDetailUtils.js'
 import {
   buildNtpPayloadVariablesFromForm,
+  defaultNtpTemplateId,
   isNtpBlockedCustodianRecord,
   isNtpEmailEligibleCustodian,
   ntpAutoNaReasonForCustodian,
@@ -25,7 +26,7 @@ export function useCaseDetailNtpWorkflow({
   caseId,
   caseData,
   custodians,
-  setCustodians,
+  onNtpSent,
   isTech,
   showToast,
 }) {
@@ -37,6 +38,7 @@ export function useCaseDetailNtpWorkflow({
   const [ntpSelection, setNtpSelection] = useState([])
   const [selectedTemplateId, setSelectedTemplateId] = useState(null)
   const [selectedReminderTemplateId, setSelectedReminderTemplateId] = useState(null)
+  const reminderDefaults = useRef({ interval: REMINDER_INTERVAL_DEFAULT, duration: REMINDER_DURATION_DEFAULT })
   const [reminderIntervalDays, setReminderIntervalDays] = useState(REMINDER_INTERVAL_DEFAULT)
   const [reminderDurationDays, setReminderDurationDays] = useState(REMINDER_DURATION_DEFAULT)
   const [ntpVariables, setNtpVariables] = useState(() => ({ ...NTP_VARIABLE_DEFAULTS }))
@@ -55,7 +57,7 @@ export function useCaseDetailNtpWorkflow({
     if (!caseId) return []
     setNtpHoldsLoading(true)
     try {
-      const res = await fetch(`${apiBase}/cases/${caseId}/holds`, { credentials: 'include' })
+      const res = await fetch(`${apiBase}/cases/${caseId}/holds`, { credentials: 'include', cache: 'no-store' })
       if (!res.ok) throw new Error(await res.text().catch(() => '') || 'Unable to load holds')
       const data = await res.json()
       const holds = (Array.isArray(data?.holds) ? data.holds : []).filter(hold => hold?.status === 'active')
@@ -91,12 +93,15 @@ export function useCaseDetailNtpWorkflow({
   const loadNtpTemplates = useCallback(async () => {
     setNtpTemplatesLoading(true)
     try {
-      const res = await fetch(`${apiBase}/ntp/templates`, { credentials: 'include' })
+      const res = await fetch(`${apiBase}/ntp/templates`, { credentials: 'include', cache: 'no-store' })
       if (!res.ok) throw new Error()
       const data = await res.json()
-      setNtpTemplates(Array.isArray(data) ? data : [])
+      const templates = Array.isArray(data) ? data : []
+      setNtpTemplates(templates)
+      return templates
     } catch {
       setNtpTemplates([])
+      return null
     } finally {
       setNtpTemplatesLoading(false)
     }
@@ -187,21 +192,39 @@ export function useCaseDetailNtpWorkflow({
     emailNtpHistoryReport,
   } = useCaseDetailNtpHistory({ apiBase, caseId, caseHoldId: ntpHoldId, loadNtpReminders, showToast })
 
-  const openSendNtp = useCallback((requestedHold = null) => {
+  const openSendNtp = useCallback(async (requestedHold = null) => {
     // Existing toolbar callers pass a click event; only accept a hold record.
-    const targetHold = requestedHold?.id ? requestedHold : selectedNtpHold
-    if (targetHold) setNtpHoldId(targetHold.id)
+    const requestedId = requestedHold?.id || selectedNtpHold?.id
+    let targetHold = null
     setNtpSelection([])
     if (requestedHold?.id) setLastNtpSend({ loading: false, error: null, data: null })
-    const defaultTemplateId = ntpTemplates.find(t => t.name === targetHold?.ntp_template_name)?.id || ntpTemplates.find(t => t.is_default)?.id || ntpTemplates[0]?.id || null
+    let templates, defaults
+    try {
+      const [available, response, currentHolds] = await Promise.all([
+        loadNtpTemplates(),
+        fetch(`${apiBase}/ntp/defaults`, { credentials: 'include', cache: 'no-store' }),
+        loadNtpHolds(),
+      ])
+      if (!available || !response.ok) throw new Error('Unable to load NTP templates and reminder defaults.')
+      targetHold = currentHolds.find(hold => Number(hold.id) === Number(requestedId)) || null
+      if (requestedId && !targetHold) throw new Error('This hold is no longer active. Refresh the hold workspace.')
+      setNtpHoldId(targetHold?.id || null)
+      templates = available
+      defaults = await response.json()
+      reminderDefaults.current = { interval: defaults.reminder_interval_days, duration: defaults.reminder_duration_days }
+    } catch (err) {
+      showToast(err?.message || 'Unable to load NTP settings.', { variant: 'error' })
+      return
+    }
+    const defaultTemplateId = defaultNtpTemplateId(templates, targetHold)
     const defaultReminderTemplateId =
-      ntpTemplates.find(t => t.is_default_reminder)?.id ||
-      (ntpTemplates.find(t => String(t?.name || '').toLowerCase().includes('reminder'))?.id || null)
+      templates.find(t => t.is_default_reminder)?.id ||
+      (templates.find(t => String(t?.name || '').toLowerCase().includes('reminder'))?.id || null)
 
     setSelectedTemplateId(defaultTemplateId)
     setSelectedReminderTemplateId(defaultReminderTemplateId)
-    setReminderIntervalDays(REMINDER_INTERVAL_DEFAULT)
-    setReminderDurationDays(REMINDER_DURATION_DEFAULT)
+    setReminderIntervalDays(reminderDefaults.current.interval)
+    setReminderDurationDays(reminderDefaults.current.duration)
     ntpReasonTouchedRef.current = false
     setNtpVariables({
       ...NTP_VARIABLE_DEFAULTS,
@@ -211,19 +234,12 @@ export function useCaseDetailNtpWorkflow({
     })
     setNtpPreview({ loading: false, error: null, data: null })
     setShowSendNtpModal(true)
-  }, [caseData, lastNtpSend?.data, ntpTemplates, rememberedNtpReason, selectedNtpHold])
+  }, [apiBase, caseData, lastNtpSend?.data, loadNtpHolds, loadNtpTemplates, rememberedNtpReason, selectedNtpHold, showToast])
 
   const openSendNtpForHold = useCallback(async hold => {
     if (isTech || !hold?.id) return
-    // Refresh membership so a hold edited in the workspace has current recipients.
-    const currentHolds = await loadNtpHolds()
-    const target = currentHolds.find(item => Number(item.id) === Number(hold.id))
-    if (!target) {
-      showToast('This hold is no longer active. Refresh the hold workspace.', { variant: 'error' })
-      return
-    }
-    openSendNtp(target)
-  }, [isTech, loadNtpHolds, openSendNtp, showToast])
+    await openSendNtp(hold)
+  }, [isTech, openSendNtp])
 
   const closeSendNtp = useCallback(() => {
     setShowSendNtpModal(false)
@@ -248,8 +264,8 @@ export function useCaseDetailNtpWorkflow({
     } else {
       setSelectedReminderTemplateId(null)
     }
-    setReminderIntervalDays(REMINDER_INTERVAL_DEFAULT)
-    setReminderDurationDays(REMINDER_DURATION_DEFAULT)
+    setReminderIntervalDays(reminderDefaults.current.interval)
+    setReminderDurationDays(reminderDefaults.current.duration)
     setNtpVariables(prev => ({
       ...prev,
       legal_case_name: typeof vars.legal_case_name === 'string' ? vars.legal_case_name : prev.legal_case_name,
@@ -331,8 +347,8 @@ export function useCaseDetailNtpWorkflow({
     try {
       const payloadVariables = buildNtpPayloadVariables()
       const nextOutsideCounselHistory = mergeNtpOutsideCounselHistory(ntpOutsideCounselHistory, payloadVariables)
-      const reminderInterval = selectedReminderTemplateId ? Math.max(1, Number(reminderIntervalDays) || REMINDER_INTERVAL_DEFAULT) : null
-      const reminderDuration = selectedReminderTemplateId ? Math.max(1, Number(reminderDurationDays) || REMINDER_DURATION_DEFAULT) : null
+      const reminderInterval = selectedReminderTemplateId ? Math.max(1, Number(reminderIntervalDays) || reminderDefaults.current.interval) : null
+      const reminderDuration = selectedReminderTemplateId ? Math.max(1, Number(reminderDurationDays) || reminderDefaults.current.duration) : null
       const res = await fetch(`${apiBase}/cases/${caseId}/ntp/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -348,12 +364,7 @@ export function useCaseDetailNtpWorkflow({
         }),
       })
       if (!res.ok) throw new Error(await res.text())
-      const selectedTemplateName = (ntpTemplates.find(t => Number(t?.id) === Number(selectedTemplateId))?.name || '').trim()
-      setCustodians(prev => prev.map(c => ntpSelection.includes(c.id)
-        ? { ...c, ntp_status: 'sent', ntp_template_name: selectedTemplateName || c.ntp_template_name || null }
-        : c
-      ))
-      await Promise.all([loadNtpReminders(), loadNtpHolds()])
+      await Promise.all([loadNtpReminders(), loadNtpHolds(), onNtpSent?.()])
       setNtpOutsideCounselHistory(nextOutsideCounselHistory)
       writeNtpOutsideCounselHistory(nextOutsideCounselHistory)
       showToast('NTP notices sent.', { variant: 'success' })
@@ -368,7 +379,7 @@ export function useCaseDetailNtpWorkflow({
     } finally {
       setSendingNtp(false)
     }
-  }, [apiBase, buildNtpPayloadVariables, caseId, closeSendNtp, loadNtpHolds, loadNtpReminders, ntpHoldId, ntpOutsideCounselHistory, ntpSelection, ntpTemplates, reminderDurationDays, reminderIntervalDays, selectedReminderTemplateId, selectedTemplateId, setCustodians, showToast])
+  }, [apiBase, buildNtpPayloadVariables, caseId, closeSendNtp, loadNtpHolds, loadNtpReminders, ntpHoldId, ntpOutsideCounselHistory, ntpSelection, ntpTemplates, reminderDurationDays, reminderIntervalDays, selectedReminderTemplateId, selectedTemplateId, onNtpSent, showToast])
 
   const pickNextReminder = useCallback(pickNextNtpReminder, [])
 

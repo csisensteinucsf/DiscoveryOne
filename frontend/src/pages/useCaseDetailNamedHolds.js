@@ -9,7 +9,7 @@ async function responseError(response, fallback) {
   return fallback + ' (HTTP ' + response.status + ')'
 }
 
-export function useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutationComplete }) {
+export function useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutationComplete, refreshVersion = 0 }) {
   const requestVersion = useRef(0)
   const deletedHoldIds = useRef(new Set())
   const [namedHolds, setNamedHolds] = useState([])
@@ -40,7 +40,7 @@ export function useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutation
 
   useEffect(() => {
     loadNamedHolds()
-  }, [loadNamedHolds])
+  }, [loadNamedHolds, refreshVersion])
 
   const mutate = useCallback(async (path, options, successMessage) => {
     setNamedHoldBusy(true)

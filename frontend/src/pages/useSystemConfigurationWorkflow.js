@@ -5,6 +5,7 @@ import {
   BUILT_IN_PRESERVATION,
   CASE_NAMING_OPTIONS,
 } from './systemUtils.js'
+import { invalidateSystemSettingsCache } from '../lib/systemSettingsClient.js'
 import { normalizeCaseNamingMode } from './setupCatalog.js'
 import { preservationSourceKey } from './preservationCatalog.js'
 import { normalizeTicketWorkflowMetadataSchema } from './ticketWorkflowCatalog.js'
@@ -167,6 +168,7 @@ export function useSystemConfigurationWorkflow({ apiBase, isSysAdmin }) {
   const [integrationSettings, setIntegrationSettings] = useState(defaultIntegrationSettings)
   const [integrationStatus, setIntegrationStatus] = useState(null)
   const [integrationSaving, setIntegrationSaving] = useState(false)
+  const [configurationReady, setConfigurationReady] = useState(false)
   const [preservationSources, setPreservationSources] = useState(defaultPreservationSources)
   const [customPreservationInput, setCustomPreservationInput] = useState('')
   const [preservationStatus, setPreservationStatus] = useState(null)
@@ -188,6 +190,7 @@ export function useSystemConfigurationWorkflow({ apiBase, isSysAdmin }) {
   const [ticketWorkflowSaving, setTicketWorkflowSaving] = useState(false)
 
   const resetConfigurationSettings = useCallback(() => {
+    setConfigurationReady(false)
     setIntegrationSettings(defaultIntegrationSettings())
     setIntegrationStatus(null)
     setPreservationSources(defaultPreservationSources())
@@ -206,6 +209,7 @@ export function useSystemConfigurationWorkflow({ apiBase, isSysAdmin }) {
   }, [])
 
   const applyConfigurationSettings = useCallback((data) => {
+    setConfigurationReady(true)
     const nextCaseNamingMode = data?.case_naming?.mode || 'legal_case_name'
     setCaseNamingMode(normalizeCaseNamingMode(nextCaseNamingMode))
     setCaseClosureSettings(normalizeCaseClosureSettings(data?.case_closure))
@@ -301,8 +305,8 @@ export function useSystemConfigurationWorkflow({ apiBase, isSysAdmin }) {
         seen.add(item.key)
         return true
       })
-      .map(item => ({ ...item, enabled: true, built_in: false }))
-  }, [customPreservationInput])
+      .map(item => ({ ...item, enabled: preservationSources.find(source => source.key === item.key)?.enabled !== false, built_in: false }))
+  }, [customPreservationInput, preservationSources])
 
   const preservationSourcePayload = useMemo(() => {
     const currentByKey = new Map((preservationSources || []).map(item => [item.key, item]))
@@ -315,21 +319,8 @@ export function useSystemConfigurationWorkflow({ apiBase, isSysAdmin }) {
     return [...builtIns, ...customPreservationSources]
   }, [customPreservationSources, preservationSources])
 
-  const togglePreservationSource = useCallback((key) => {
-    setPreservationSources(prev => {
-      const existing = new Map((prev || []).map(item => [item.key, item]))
-      const item = existing.get(key) || {
-        key,
-        label: BUILT_IN_PRESERVATION.find(([builtInKey]) => builtInKey === key)?.[1] || key,
-        enabled: true,
-        built_in: true,
-      }
-      existing.set(key, { ...item, enabled: !item.enabled })
-      return Array.from(existing.values())
-    })
-  }, [])
-
-  const savePreservationSources = useCallback(async () => {
+  const savePreservationSources = useCallback(async (payloadOverride = preservationSourcePayload) => {
+    if (!isSysAdmin || !configurationReady || preservationSaving) return false
     setPreservationSaving(true)
     setPreservationStatus(null)
     try {
@@ -337,22 +328,26 @@ export function useSystemConfigurationWorkflow({ apiBase, isSysAdmin }) {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ preservation_sources: preservationSourcePayload }),
+        body: JSON.stringify({ preservation_sources: payloadOverride }),
       })
       if (!res.ok) throw new Error(await res.text())
       const data = await res.json()
-      const sources = Array.isArray(data?.preservation_sources) ? data.preservation_sources : preservationSourcePayload
+      const sources = Array.isArray(data?.preservation_sources) ? data.preservation_sources : payloadOverride
       setPreservationSources(sources)
       setCustomPreservationInput(sources.filter(item => !item?.built_in).map(item => item.label || item.key).filter(Boolean).join('\n'))
+      invalidateSystemSettingsCache(apiBase)
       setPreservationStatus('Preservation sources saved.')
+      return true
     } catch (err) {
       setPreservationStatus(err?.message || 'Unable to save preservation sources.')
+      return false
     } finally {
       setPreservationSaving(false)
     }
-  }, [apiBase, preservationSourcePayload])
+  }, [apiBase, configurationReady, isSysAdmin, preservationSaving, preservationSourcePayload])
 
-  const saveCaseNaming = useCallback(async () => {
+  const saveCaseNaming = useCallback(async (mode = caseNamingMode) => {
+    if (!configurationReady || !isSysAdmin || caseNamingSaving) return false
     setCaseNamingSaving(true)
     setCaseNamingStatus(null)
     try {
@@ -360,19 +355,20 @@ export function useSystemConfigurationWorkflow({ apiBase, isSysAdmin }) {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: caseNamingMode }),
+        body: JSON.stringify({ mode }),
       })
       if (!res.ok) throw new Error(await res.text())
       const data = await res.json()
-      const nextMode = data?.case_naming?.mode || caseNamingMode
+      const nextMode = data?.case_naming?.mode || mode
       setCaseNamingMode(normalizeCaseNamingMode(nextMode))
-      setCaseNamingStatus('Case naming saved.')
+      invalidateSystemSettingsCache(apiBase)
+      setCaseNamingStatus('Matter naming saved.')
     } catch (err) {
       setCaseNamingStatus(err?.message || 'Unable to save case naming.')
     } finally {
       setCaseNamingSaving(false)
     }
-  }, [apiBase, caseNamingMode])
+  }, [apiBase, caseNamingMode, configurationReady, isSysAdmin, caseNamingSaving])
 
   const updateCaseClosureSetting = useCallback((key, value) => {
     setCaseClosureSettings(prev => ({ ...prev, [key]: value }))
@@ -392,7 +388,7 @@ export function useSystemConfigurationWorkflow({ apiBase, isSysAdmin }) {
       if (!res.ok) throw new Error(await res.text())
       const data = await res.json()
       setCaseClosureSettings(normalizeCaseClosureSettings(data?.case_closure))
-      setCaseClosureStatus('Case closure settings saved.')
+      setCaseClosureStatus('Matter closure settings saved.')
     } catch (err) {
       setCaseClosureStatus(err?.message || 'Unable to save matter closure settings.')
     } finally {
@@ -405,6 +401,11 @@ export function useSystemConfigurationWorkflow({ apiBase, isSysAdmin }) {
   }, [])
 
   const saveCaseStatusSettings = useCallback(async () => {
+    if (!configurationReady || !isSysAdmin || caseStatusSaving) return
+    if (Object.values(caseStatusSettings).some(value => !Number.isInteger(Number(value)) || Number(value) < 1 || Number(value) > 3650)) {
+      setCaseStatusStatus('Enter whole numbers between 1 and 3650 days.')
+      return
+    }
     setCaseStatusSaving(true)
     setCaseStatusStatus(null)
     try {
@@ -418,13 +419,14 @@ export function useSystemConfigurationWorkflow({ apiBase, isSysAdmin }) {
       if (!res.ok) throw new Error(await res.text())
       const data = await res.json()
       setCaseStatusSettings(normalizeCaseStatusSettings(data?.case_status))
+      invalidateSystemSettingsCache(apiBase)
       setCaseStatusStatus('Matter status SLA settings saved.')
     } catch (err) {
       setCaseStatusStatus(err?.message || 'Unable to save matter status SLA settings.')
     } finally {
       setCaseStatusSaving(false)
     }
-  }, [apiBase, caseStatusSettings])
+  }, [apiBase, caseStatusSettings, configurationReady, caseStatusSaving, isSysAdmin])
 
   const updateCaseRequestSetting = useCallback((key, value) => {
     setCaseRequestSettings(prev => ({ ...prev, [key]: value }))
@@ -544,15 +546,15 @@ export function useSystemConfigurationWorkflow({ apiBase, isSysAdmin }) {
     saveIntegrationSettings,
     loadIntegrations,
     preservationSourcePayload,
+    preservationSources,
+    configurationReady,
     customPreservationInput,
     setCustomPreservationInput,
     customPreservationSources,
-    togglePreservationSource,
     savePreservationSources,
     preservationSaving,
     preservationStatus,
     caseNamingMode,
-    setCaseNamingMode,
     saveCaseNaming,
     caseNamingSaving,
     caseNamingStatus,

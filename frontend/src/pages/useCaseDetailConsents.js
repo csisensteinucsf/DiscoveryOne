@@ -256,7 +256,7 @@ export function useCaseDetailConsents({
           confirmLabel: 'Send anyway',
         })
       } else {
-        ok = window.confirm('Are you sure you want to send e-signature consent requests without a legal matter name?')
+        ok = false
       }
       if (!ok) return
     }
@@ -345,7 +345,8 @@ export function useCaseDetailConsents({
   const voidConsent = async (consent) => {
     if (!consentSendReady) return
     if (!consent?.id) return
-    const reason = window.prompt('Enter a reason for voiding this request:', 'Cancelled') ?? null
+    const reason = await confirmDialog?.({ title: 'Void consent request?', input: { label: 'Reason', initialValue: 'Cancelled', required: true }, destructive: true, confirmLabel: 'Void' })
+    if (typeof reason !== 'string') return
     setConsentActionBusy({ id: consent.id, type: 'void' })
     try {
       const res = await fetch(`${apiBase}/cases/${caseId}/consents/${consent.id}/void`, {

@@ -1,5 +1,5 @@
 export function compactStatusTone(value) {
-  if (['active', 'acknowledged'].includes(value)) return 'success'
+  if (['active', 'acknowledged', 'performed'].includes(value)) return 'success'
   if (value === 'pending' || value === 'sent') return 'pending'
   if (value === 'failed') return 'danger'
   return 'neutral'

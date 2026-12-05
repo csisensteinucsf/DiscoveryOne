@@ -1,4 +1,5 @@
-﻿from typing import Optional
+﻿import logging
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session, selectinload
@@ -9,6 +10,16 @@ from .database import get_db
 from . import ntp as ntp_core
 
 router = APIRouter(prefix="/api", tags=["ntp"])
+logger = logging.getLogger(__name__)
+
+
+@router.get("/ntp/defaults")
+def ntp_defaults(user: models.User = Depends(get_current_user)):
+    return {
+        "reminder_interval_days": ntp_core.ntp_reminder_interval_days(),
+        "reminder_duration_days": ntp_core.ntp_reminder_duration_days(),
+    }
+
 
 @router.get("/ntp/templates")
 def list_ntp_templates(
@@ -116,6 +127,7 @@ def update_ntp_template(
     )
     if conflict:
         raise HTTPException(status_code=409, detail="Template name already exists")
+    old_name = row.name
     row.name = payload.name.strip()
     row.subject = payload.subject.strip()
     try:
@@ -135,6 +147,10 @@ def update_ntp_template(
     if manager_group:
         groups = ntp_core._template_group_names(row) or [manager_group]
     ntp_core._apply_template_groups(row, groups)
+    if row.name != old_name:
+        db.query(models.CaseHold).filter(models.CaseHold.ntp_template_name == old_name).update(
+            {models.CaseHold.ntp_template_name: row.name}, synchronize_session="fetch"
+        )
     db.commit()
     db.refresh(row)
     try:
@@ -175,6 +191,10 @@ def delete_ntp_template(
             raise HTTPException(status_code=403, detail="Only templates dedicated to your group can be deleted.")
     else:
         ntp_core.ensure_case_editable(user)
+    if db.query(models.CaseHold.id).filter(models.CaseHold.ntp_template_name == row.name).first():
+        raise HTTPException(409, "This NTP template is assigned to a hold. Change its assignment before deleting it.")
+    if db.query(models.NTPReminder.id).filter(models.NTPReminder.template_id == row.id, models.NTPReminder.status == "active").first():
+        raise HTTPException(409, "This template has active reminders. Complete or cancel them before deleting it.")
     db.delete(row)
     db.commit()
     try:

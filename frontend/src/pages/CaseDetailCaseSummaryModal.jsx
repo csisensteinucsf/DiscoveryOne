@@ -55,18 +55,18 @@ export default function CaseDetailCaseSummaryModal({
           )}
         >
           {caseSummary.loading ? (
-            <p style={{ margin: 0, color: '#64748b' }}>Building case summary...</p>
+            <p style={{ margin: 0, color: 'var(--muted, #64748b)' }}>Building matter summary...</p>
           ) : caseSummary.error ? (
-            <p style={{ margin: 0, color: '#b91c1c' }}>{caseSummary.error}</p>
+            <p style={{ margin: 0, color: 'var(--badge-danger-fg, #b91c1c)' }}>{caseSummary.error}</p>
           ) : !caseSummaryData ? (
-            <p style={{ margin: 0, color: '#64748b' }}>No summary loaded yet.</p>
+            <p style={{ margin: 0, color: 'var(--muted, #64748b)' }}>No summary loaded yet.</p>
           ) : (
             <div style={{ display: 'grid', gap: 12 }}>
               <div style={ntpSectionCardStyle}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>{caseSummaryData?.case?.name || caseData?.name || 'Matter'}</div>
-                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Generated: {formatDateTime(caseSummaryData?.generated_at) || '-'}</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text, #0f172a)' }}>{caseSummaryData?.case?.name || caseData?.name || 'Matter'}</div>
+                    <div style={{ fontSize: 12, color: 'var(--muted, #64748b)', marginTop: 2 }}>Generated: {formatDateTime(caseSummaryData?.generated_at) || '-'}</div>
                   </div>
                   <Badge variant={caseSummaryAiAttention.length ? 'warn' : 'success'} compact>
                     {caseSummaryAiAttention.length ? `${caseSummaryAiAttention.length} AI attention item(s)` : 'No AI attention items'}
@@ -86,13 +86,13 @@ export default function CaseDetailCaseSummaryModal({
               </div>
 
               <div style={ntpSectionCardStyle}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>Needs attention</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text, #0f172a)', marginBottom: 8 }}>Needs attention</div>
                 {caseSummaryAiAttention.length ? (
                   <div style={{ display: 'grid', gap: 6 }}>
                     {caseSummaryAiAttention.map((item, idx) => (
                       <div key={`summary-attn-${idx}`} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <Badge variant={'warn'} compact>ATTN</Badge>
-                        <span style={{ color: '#1f2937', fontSize: 12 }}>{item || '-'}</span>
+                        <span style={{ color: 'var(--text, #1f2937)', fontSize: 12 }}>{item || '-'}</span>
                       </div>
                     ))}
                   </div>
@@ -103,10 +103,10 @@ export default function CaseDetailCaseSummaryModal({
 
               {caseSummaryAiActions.length > 0 && (
                 <div style={ntpSectionCardStyle}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>Recommended actions</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text, #0f172a)', marginBottom: 8 }}>Recommended actions</div>
                   <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
                     {caseSummaryAiActions.map((item, idx) => (
-                      <li key={`summary-action-${idx}`} style={{ color: '#1f2937', fontSize: 12 }}>{item}</li>
+                      <li key={`summary-action-${idx}`} style={{ color: 'var(--text, #1f2937)', fontSize: 12 }}>{item}</li>
                     ))}
                   </ul>
                 </div>
@@ -114,18 +114,18 @@ export default function CaseDetailCaseSummaryModal({
 
               {caseSummaryAiHighlights.length > 0 && (
                 <div style={ntpSectionCardStyle}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>Progress highlights</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text, #0f172a)', marginBottom: 8 }}>Progress highlights</div>
                   <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
                     {caseSummaryAiHighlights.map((item, idx) => (
-                      <li key={`summary-highlight-${idx}`} style={{ color: '#1f2937', fontSize: 12 }}>{item}</li>
+                      <li key={`summary-highlight-${idx}`} style={{ color: 'var(--text, #1f2937)', fontSize: 12 }}>{item}</li>
                     ))}
                   </ul>
                 </div>
               )}
 
               <div style={ntpSectionCardStyle}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>AI narrative</div>
-                <pre style={{ margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.45, fontSize: 12, color: '#0f172a' }}>{caseSummaryData?.report_text || ''}</pre>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text, #0f172a)', marginBottom: 8 }}>AI narrative</div>
+                <pre style={{ margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.45, fontSize: 12, color: 'var(--text, #0f172a)' }}>{caseSummaryData?.report_text || ''}</pre>
               </div>
             </div>
           )}

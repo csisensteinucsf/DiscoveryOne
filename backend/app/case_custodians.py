@@ -323,7 +323,9 @@ def _add_person_lookup_aliases(data: dict[str, Any], custodian: models.Custodian
 
 
 def _custodian_read(db: Session, custodian: models.Custodian) -> schemas.CustodianRead:
+    from .hold_workflows import custodian_ntp_summary
     data = schemas.CustodianRead.model_validate(custodian).model_dump()
+    data.update(custodian_ntp_summary(db, int(custodian.id)))
     if not is_name_email_review_enabled():
         # Hide saved review warnings while disabled without changing historical data.
         data["name_email_review_required"] = False

@@ -2,7 +2,8 @@ import Modal from '../components/Modal.jsx'
 import TemplateSelect from '../components/TemplateSelect.jsx'
 import LoadingOverlay from '../components/LoadingOverlay.jsx'
 import { TextInput } from './caseDetailControls.jsx'
-import { formatNameRaw, REMINDER_INTERVAL_DEFAULT, REMINDER_DURATION_DEFAULT } from './caseDetailUtils.js'
+import { formatNameRaw } from './caseDetailUtils.js'
+import { defaultNtpTemplateId } from './caseDetailNtpUtils.js'
 import NtpHistoryModal from './NtpHistoryModal.jsx'
 import NtpReminderModals from './NtpReminderModals.jsx'
 
@@ -86,9 +87,9 @@ export default function CaseDetailNtpModals({
         <>
         <Modal
           open
-          title="Send NTP Notices"
+          title="Send NTP"
           onClose={closeSendNtp}
-          width={860}
+          width={900}
           footer={(
             <>
               <button className="btn" onClick={closeSendNtp}>Cancel</button>
@@ -110,7 +111,7 @@ export default function CaseDetailNtpModals({
             </>
           )}
         >
-          <div style={ntpModalScrollStyle}>
+          <div className="ntp-send-form" style={ntpModalScrollStyle}>
             {!ntpHoldsLoading && !ntpHolds.length && (
               <div className="alert warn">
                 No active Holds are available. Create a Hold and assign custodians before sending an NTP.
@@ -122,10 +123,9 @@ export default function CaseDetailNtpModals({
               </div>
             )}
             <div
-              className="form-grid"
-              style={{ display:'grid', gap:12, gridTemplateColumns:'repeat(auto-fit, minmax(220px, 1fr))', marginTop:8 }}
+              className="ntp-send-grid"
             >
-              <label style={{ ...ntpFieldLabelStyle, gridColumn: '1 / -1' }}>
+              <label style={ntpFieldLabelStyle}>
                 <span>Hold</span>
                 <select
                   value={ntpHoldId || ''}
@@ -133,8 +133,7 @@ export default function CaseDetailNtpModals({
                     const id = Number(e.target.value) || null
                     setNtpHoldId(id)
                     const hold = ntpHolds.find(item => Number(item.id) === id)
-                    const template = ntpTemplates.find(item => item.name === hold?.ntp_template_name)
-                    setSelectedTemplateId(template?.id || ntpTemplates.find(item => item.is_default)?.id || ntpTemplates[0]?.id || null)
+                    setSelectedTemplateId(defaultNtpTemplateId(ntpTemplates, hold))
                   }}
                   style={ntpSelectStyle}
                   disabled={ntpHoldsLoading}
@@ -144,11 +143,8 @@ export default function CaseDetailNtpModals({
                     <option key={hold.id} value={hold.id}>{hold.name} ({hold.custodian_count || 0} custodians)</option>
                   ))}
                 </select>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
-                  NTP recipients, reminders, acknowledgments, and history are tracked separately for each hold.
-                </div>
               </label>
-              <label style={{ ...ntpFieldLabelStyle, gridColumn: '1 / -1' }}>
+              <label style={ntpFieldLabelStyle}>
                 <span>Template</span>
                 <TemplateSelect templateType="ntp"
                   value={selectedTemplateId || ''}
@@ -160,21 +156,19 @@ export default function CaseDetailNtpModals({
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
                 </TemplateSelect>
+                {!selectedTemplateId && ntpHolds.find(hold => Number(hold.id) === Number(ntpHoldId))?.ntp_template_name &&
+                  <span role="alert" style={{ color: 'var(--danger, #b91c1c)', fontSize: 12 }}>The assigned template is unavailable. Select a replacement before sending.</span>}
               </label>
-              <div style={{ gridColumn: '1 / -1', fontSize: 12, color: '#64748b', marginTop: -2 }}>
-                Archive copy: <strong>{ntpTemplates.find(t => Number(t?.id) === Number(selectedTemplateId))?.archive_copy_address || 'Not configured'}</strong>. This address will receive a copy of all NTPs for archive purposes when configured.
+              <div style={{ gridColumn: '1 / -1', fontSize: 12, color: 'var(--muted, #64748b)', marginTop: -2 }}>
+                Archive copy: <strong>{ntpTemplates.find(t => Number(t?.id) === Number(selectedTemplateId))?.archive_copy_address || 'Not configured'}</strong>
               </div>
-              <label style={{ ...ntpFieldLabelStyle, gridColumn: '1 / -1' }}>
+              <label style={ntpFieldLabelStyle}>
                 <span>Reminder Template</span>
                 <TemplateSelect templateType="ntp"
                   value={selectedReminderTemplateId || ''}
                   onChange={e => {
                     const val = Number(e.target.value) || null
                     setSelectedReminderTemplateId(val)
-                    if (val) {
-                      setReminderIntervalDays(REMINDER_INTERVAL_DEFAULT)
-                      setReminderDurationDays(REMINDER_DURATION_DEFAULT)
-                    }
                   }}
                   style={ntpSelectStyle}
                 >
@@ -183,8 +177,9 @@ export default function CaseDetailNtpModals({
                     <option key={`rem-${t.id}`} value={t.id}>{t.name}</option>
                   ))}
                 </TemplateSelect>
+              </label>
                 {selectedReminderTemplateId ? (
-                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8 }}>
+                  <div className="ntp-send-cadence">
                     <label style={{ ...ntpFieldLabelStyle, margin: 0 }}>
                       <span>Reminder every (days)</span>
                       <input
@@ -192,7 +187,7 @@ export default function CaseDetailNtpModals({
                         min="1"
                         value={reminderIntervalDays}
                         onChange={e => setReminderIntervalDays(e.target.value)}
-                        style={{ ...ntpSelectStyle, width: '140px' }}
+                        style={ntpSelectStyle}
                       />
                     </label>
                     <label style={{ ...ntpFieldLabelStyle, margin: 0 }}>
@@ -202,20 +197,19 @@ export default function CaseDetailNtpModals({
                         min="1"
                         value={reminderDurationDays}
                         onChange={e => setReminderDurationDays(e.target.value)}
-                        style={{ ...ntpSelectStyle, width: '140px' }}
+                        style={ntpSelectStyle}
                       />
                     </label>
                   </div>
-                ) : null}
-              </label>
+                ) : <div aria-hidden="true" />}
               <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
                 <button
                   className="btn secondary"
                   type="button"
                   onClick={openNtpHistoryModal}
-                  title="View prior NTP sends, reminders, templates, and acknowledgements for this matter"
+                  title="View prior NTP sends, reminders, templates, and acknowledgments for this matter"
                 >
-                  See previous NTPs
+                  NTP history
                 </button>
                 {!!(lastNtpSend?.data?.exists) && (
                   <button
@@ -224,7 +218,7 @@ export default function CaseDetailNtpModals({
                     onClick={copyPreviousNtpData}
                     title={lastNtpSend?.data?.exists ? 'Copy the most recently sent NTP template + variables for this matter' : 'No prior NTP found for this matter'}
                   >
-                    Copy previous NTP data
+                    Copy previous
                   </button>
                 )}
               </div>
@@ -275,12 +269,12 @@ export default function CaseDetailNtpModals({
               </label>
             </div>
             {reminderSummary.total > 0 && (
-              <div style={ntpSectionCardStyle}>
+              <div className="ntp-send-section">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a' }}>See reminders</div>
+                    <div style={{ fontSize: 13, fontWeight: 600 }}>Reminders</div>
                     <div style={ntpHelperTextStyle}>
-                      Reminders exist for {reminderSummary.custodians} custodian{reminderSummary.custodians === 1 ? '' : 's'}. Active: {reminderSummary.activeCustodians}.
+                      {reminderSummary.activeCustodians} active / {reminderSummary.custodians} custodians
                     </div>
                   </div>
                   <button
@@ -289,19 +283,18 @@ export default function CaseDetailNtpModals({
                     onClick={openReminderListModal}
                     disabled={ntpRemindersLoading}
                   >
-                    {ntpRemindersLoading ? 'Loading...' : 'See reminders'}
+                    {ntpRemindersLoading ? 'Loading...' : 'Manage reminders'}
                   </button>
                 </div>
               </div>
             )}
-            <div style={ntpSectionCardStyle}>
+            <div className="ntp-send-section">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a' }}>Select custodians</div>
-                  <div style={ntpHelperTextStyle}>Choose which custodians should receive this notice.</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text, #0f172a)' }}>Select custodians</div>
+                  <div className="muted" style={{ fontSize: 12 }}>{ntpSelection.length} selected</div>
                 </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                </div>
+
               </div>
               <div style={{ marginTop: 10 }}>
                 <input
@@ -312,7 +305,7 @@ export default function CaseDetailNtpModals({
                   style={{ width:'100%', border:'1px solid var(--border, #d1d5db)', borderRadius:10, padding:'8px 12px', fontSize:12, background:'var(--card,#fff)', color:'var(--text,#0f172a)' }}
                 />
               </div>
-              <div style={{ maxHeight: 320, overflowY: 'auto', marginTop: 12, border: '1px solid var(--border, #e5e7eb)', borderRadius: 10, background: 'var(--card,#fff)' }}>
+              <div style={{ maxHeight: 240, overflowY: 'auto', marginTop: 6 }}>
                 {filteredNtpCustodians.filter(c => (c.email || '').trim()).length === 0 ? (
                   <p style={{ color: 'var(--muted,#6b7280)', padding: '16px' }}>No custodians with email addresses.</p>
                 ) : (
@@ -322,8 +315,8 @@ export default function CaseDetailNtpModals({
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
-                        padding: '6px 14px',
-                        borderBottom: '1px solid rgba(15,23,42,0.05)',
+                        padding: '6px 8px',
+                        borderBottom: '1px solid var(--border)',
                         alignItems: 'center',
                       }}
                     >
@@ -334,11 +327,11 @@ export default function CaseDetailNtpModals({
                           onChange={e => toggleNtpSelection(c.id, e.target.checked)}
                         />
                         <span>
-                          <div style={{ fontWeight: 500, color: '#0f172a', fontSize: 12 }}>{c.name}</div>
-                          <div style={{ color: '#6b7280', fontSize: 11 }}>{(c.email || '').trim() || '-'}</div>
+                          <div style={{ fontWeight: 500, color: 'var(--text, #0f172a)', fontSize: 12 }}>{c.name}</div>
+                          <div style={{ color: 'var(--muted, #6b7280)', fontSize: 11 }}>{(c.email || '').trim() || '-'}</div>
                         </span>
                       </span>
-                      <span style={{ color: '#6b7280', fontSize: 10, letterSpacing: 0.5 }}>{ntpStatusLabel(c)}</span>
+                      <span style={{ color: 'var(--muted, #6b7280)', fontSize: 10, letterSpacing: 0.5 }}>{ntpStatusLabel(c)}</span>
                     </label>
                   ))
                 )}
@@ -364,10 +357,10 @@ export default function CaseDetailNtpModals({
           >
             <div style={{ display: 'grid', gap: 12 }}>
               <div style={ntpSectionCardStyle}>
-                <div style={{ fontSize: 12, color: '#64748b', marginBottom: 8 }}>
+                <div style={{ fontSize: 12, color: 'var(--muted, #64748b)', marginBottom: 8 }}>
                   Previewing the first selected custodian. Sending will use the same template and variables for all {ntpPreview.data.recipient_count || 0} selected custodian{Number(ntpPreview.data.recipient_count || 0) === 1 ? '' : 's'}.
                 </div>
-                <div style={{ display: 'grid', gap: 6, fontSize: 13, color: '#0f172a' }}>
+                <div style={{ display: 'grid', gap: 6, fontSize: 13, color: 'var(--text, #0f172a)' }}>
                   <div><strong>To:</strong> {ntpPreview.data.recipient?.name || 'Unknown'} &lt;{ntpPreview.data.recipient?.email || '-'}&gt;</div>
                   <div><strong>Subject:</strong> {ntpPreview.data.subject || '(no subject)'}</div>
                   <div><strong>Template:</strong> {ntpPreview.data.template_name || '-'}</div>
@@ -375,8 +368,8 @@ export default function CaseDetailNtpModals({
                   <div><strong>Archive copy:</strong> {ntpPreview.data.archive_copy_address || 'Not configured'}</div>
                 </div>
               </div>
-              <div style={{ border: '1px solid var(--border,#e2e8f0)', borderRadius: 12, overflow: 'hidden', background: '#fff' }}>
-                <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--border,#e2e8f0)', background: '#f8fafc', fontSize: 12, fontWeight: 700, color: '#334155' }}>
+              <div style={{ border: '1px solid var(--border,#e2e8f0)', borderRadius: 12, overflow: 'hidden', background: 'var(--card, #fff)' }}>
+                <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--border,#e2e8f0)', background: 'var(--row-hover, #f8fafc)', fontSize: 12, fontWeight: 700, color: 'var(--text, #334155)' }}>
                   Email body
                 </div>
                 <iframe

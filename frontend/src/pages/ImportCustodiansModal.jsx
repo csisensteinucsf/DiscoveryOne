@@ -204,10 +204,10 @@ export function ImportCustodiansModal({
       </div>
       {progress?.working && (
         <div style={{ marginBottom: 12 }}>
-          <div style={{ height: 10, background:'#eef2f7', borderRadius: 999, overflow:'hidden' }}>
+          <div style={{ height: 10, background:'var(--row-hover, #eef2f7)', borderRadius: 999, overflow:'hidden' }}>
             <div style={{ height:'100%', width: `${progress.total ? Math.round(progress.done*100/progress.total) : 0}%` }} />
           </div>
-          <div style={{ marginTop: 8, fontSize: 12, color:'#6b7280' }}>
+          <div style={{ marginTop: 8, fontSize: 12, color:'var(--muted, #6b7280)' }}>
             Importing {progress.done} of {progress.total}...
           </div>
         </div>
@@ -226,7 +226,7 @@ export function ImportCustodiansModal({
             value={text}
             onChange={e => { setText(e.target.value); parseText(e.target.value) }}
             rows={8}
-            style={{ width:'100%', border:'1px solid #dce0e5', borderRadius: 10, padding: 10, fontFamily:'ui-monospace, monospace' }}
+            style={{ width:'100%', border:'1px solid var(--border, #dce0e5)', borderRadius: 10, padding: 10, fontFamily:'ui-monospace, monospace' }}
             placeholder={"Example:\nJane Smith, jane@example.com\nJohn Doe, john@corp.com"}
           />
         </Field>
@@ -241,37 +241,37 @@ export function ImportCustodiansModal({
           </Field>
         </FileDropZone>
       )}
-      {error && <div style={{ color:'#b91c1c', marginBottom: 10 }}>{error}</div>}
+      {error && <div style={{ color:'var(--badge-danger-fg, #b91c1c)', marginBottom: 10 }}>{error}</div>}
       <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10, flexWrap:'wrap' }}>
         {personLookupEnabled ? (
           <>
-            <span style={{ fontSize: 12, color: '#6b7280' }}>
+            <span style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>
               Person lookup runs only when you click Lookup Person. Full names, middle-name variants, email addresses, and {employeeIdLabel} values are all supported.
             </span>
             <Button variant="subtle" onClick={runLookup} disabled={!normalizeRows(rows).length || lookupBusy || !!progress?.working}>
               {lookupBusy ? 'Looking up...' : 'Lookup Person'}
             </Button>
-            {lookupBusy ? <span style={{ fontSize: 12, color: '#6b7280' }}>Looking up...</span> : null}
-            {lookupHasRun && !lookupBusy ? <span style={{ fontSize: 12, color: '#6b7280' }}>Lookup complete. Edit the list and click again to refresh.</span> : null}
-            {lookupError ? <span style={{ color:'#b91c1c', fontSize:12 }}>{lookupError}</span> : null}
+            {lookupBusy ? <span style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>Looking up...</span> : null}
+            {lookupHasRun && !lookupBusy ? <span style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>Lookup complete. Edit the list and click again to refresh.</span> : null}
+            {lookupError ? <span style={{ color:'var(--badge-danger-fg, #b91c1c)', fontSize:12 }}>{lookupError}</span> : null}
             {!lookupError && Object.keys(lookupResults).length > 0 ? (
-              <span style={{ color:'#15803d', fontSize:12 }}>Matched {Object.keys(lookupResults).length} name(s)</span>
+              <span style={{ color:'var(--badge-success-fg, #15803d)', fontSize:12 }}>Matched {Object.keys(lookupResults).length} name(s)</span>
             ) : null}
           </>
         ) : (
-          <span style={{ fontSize: 12, color: '#6b7280' }}>
+          <span style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>
             Person lookup is not enabled. Imported rows must include both name and email.
           </span>
         )}
       </div>
       {!validation.ok && (
-        <div style={{ marginBottom: 10, fontSize: 12, color: '#b91c1c' }}>
+        <div style={{ marginBottom: 10, fontSize: 12, color: 'var(--badge-danger-fg, #b91c1c)' }}>
           {validation.issues[0]}
         </div>
       )}
       <div style={{ marginTop: 8 }}>
-        <div style={{ fontSize: 12, color:'#6b7280', marginBottom: 6 }}>Preview</div>
-        <div style={{ maxHeight: 300, overflow:'auto', border:'1px solid #e5e7eb', borderRadius: 10 }}>
+        <div style={{ fontSize: 12, color:'var(--muted, #6b7280)', marginBottom: 6 }}>Preview</div>
+        <div style={{ maxHeight: 300, overflow:'auto', border:'1px solid var(--border, #e5e7eb)', borderRadius: 10 }}>
           <table style={{ width:'100%', borderCollapse:'collapse' }}>
             <thead style={{ background: 'rgba(0,0,0,.04)' }}>
               <tr><th style={{ textAlign:'left', padding:8, width:'45%' }}>Name</th><th style={{ textAlign:'left', padding:8, width:'45%' }}>Email</th><th style={{ textAlign:'right', padding:8, width:'10%' }}>Actions</th></tr>
@@ -300,14 +300,14 @@ export function ImportCustodiansModal({
                       </td>
                     </tr>
                     {matches.length > 0 && (
-                      <tr style={{ background:'#f8fafc' }}>
+                      <tr style={{ background:'var(--row-hover, #f8fafc)' }}>
                         <td colSpan={3} style={{ padding:10 }}>
                           {lr.error ? (
-                            <div style={{ fontSize: 12, color: '#b45309', marginBottom: 8 }}>
+                            <div style={{ fontSize: 12, color: 'var(--badge-warn-fg, #b45309)', marginBottom: 8 }}>
                               Lookup note: {lr.error}
                             </div>
                           ) : null}
-                          <div style={{ fontSize:12, color:'#475467', marginBottom:6 }}>
+                          <div style={{ fontSize:12, color:'var(--muted, #475467)', marginBottom:6 }}>
                             Select the correct person for <strong>{r.name}</strong>:
                           </div>
                           <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
@@ -326,7 +326,7 @@ export function ImportCustodiansModal({
                                   />
                                   <div>
                                     <div style={{ fontWeight:600 }}>{lookupPersonName(m)}{lookupPersonId(m) ? ' (' + lookupPersonId(m) + ')' : ''}</div>
-                                    <div style={{ fontSize:12, color:'#475467' }}>
+                                    <div style={{ fontSize:12, color:'var(--muted, #475467)' }}>
                                       {m.department_name ? `Dept: ${m.department_name}` : 'Dept: -'}
                                       {m.employee_end_date ? <> | End: <span style={{ color: employmentEndDateColor({ employment_end_date: m.employee_end_date }), fontWeight: 700 }}>{m.employee_end_date}</span></> : ''}
                                       {m.email ? ` | Email: ${m.email}` : ''}
@@ -336,7 +336,7 @@ export function ImportCustodiansModal({
                               )
                             })}
                           </div>
-                          <label style={{ display:'flex', alignItems:'center', gap:8, marginTop:10, fontSize:12, color:'#475467' }}>
+                          <label style={{ display:'flex', alignItems:'center', gap:8, marginTop:10, fontSize:12, color:'var(--muted, #475467)' }}>
                             <input
                               type="checkbox"
                               checked={override}
@@ -348,15 +348,15 @@ export function ImportCustodiansModal({
                       </tr>
                     )}
                     {matches.length === 0 && lookupResults[i] && (
-                      <tr style={{ background:'#f8fafc' }}>
+                      <tr style={{ background:'var(--row-hover, #f8fafc)' }}>
                         <td colSpan={3} style={{ padding:10 }}>
                           {lr.error ? (
-                            <div style={{ fontSize: 12, color: '#b45309', marginBottom: 8 }}>
+                            <div style={{ fontSize: 12, color: 'var(--badge-warn-fg, #b45309)', marginBottom: 8 }}>
                               Lookup note: {lr.error}
                             </div>
                           ) : null}
-                          <div style={{ fontSize:12, color:'#9ca3af', marginBottom:8 }}>No matches found for this lookup.</div>
-                          <label style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'#475467' }}>
+                          <div style={{ fontSize:12, color:'var(--muted, #9ca3af)', marginBottom:8 }}>No matches found for this lookup.</div>
+                          <label style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'var(--muted, #475467)' }}>
                             <input
                               type="checkbox"
                               checked={override}

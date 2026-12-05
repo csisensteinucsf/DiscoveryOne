@@ -100,3 +100,12 @@ export const displayNameFromEmail = (email, lookup) => {
   return derived || ''
 }
 
+
+
+// Show the new column once for existing saved layouts; respect explicit choices thereafter.
+export function resolveCaseColumns(preferences, defaults) {
+  const saved = preferences?.visible_columns
+  if (!Array.isArray(saved)) return defaults
+  if (preferences.matter_type_column_initialized || saved.includes('matter_type')) return saved
+  return defaults.filter(key => key === 'matter_type' || saved.includes(key))
+}

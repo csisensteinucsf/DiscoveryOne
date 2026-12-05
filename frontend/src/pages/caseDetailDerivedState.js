@@ -187,7 +187,7 @@ export function useCaseDetailDerivedState({
   return {
     searchCount: searches.length,
     detailValueStyle: { whiteSpace: 'pre-wrap', wordBreak: 'break-word', overflowWrap: 'anywhere' },
-    ntpFieldLabelStyle: { display: 'flex', flexDirection: 'column', gap: 4, color: '#475467', fontSize: 12 },
+    ntpFieldLabelStyle: { display: 'flex', flexDirection: 'column', gap: 4, color: 'var(--muted, #475467)', fontSize: 12 },
     ntpSelectStyle: {
       border: '1px solid var(--border, #d1d5db)',
       borderRadius: 10,
@@ -198,8 +198,8 @@ export function useCaseDetailDerivedState({
       width: '100%',
       boxShadow: '0 1px 0 rgba(15,23,42,0.06)',
     },
-    ntpHintStyle: { fontSize: 11, color: '#6b7280', marginTop: 4 },
-    ntpHelperTextStyle: { fontSize: 12, color: '#64748b' },
+    ntpHintStyle: { fontSize: 11, color: 'var(--muted, #6b7280)', marginTop: 4 },
+    ntpHelperTextStyle: { fontSize: 12, color: 'var(--muted, #64748b)' },
     ntpSectionCardStyle: { margin: '12px 0', padding: '12px', border: '1px solid var(--border,#e2e8f0)', borderRadius: 12, background: 'var(--card,#f8fafc)' },
     ntpModalScrollStyle: { maxHeight: '78vh', overflowY: 'auto', paddingRight: 4 },
     filteredNtpCustodians,

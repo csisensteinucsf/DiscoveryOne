@@ -1,3 +1,4 @@
+import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Ban, Eye, Play, Plus, RefreshCw, RotateCcw, Save, TestTube2 } from 'lucide-react'
 import Modal from '../components/Modal.jsx'
@@ -45,6 +46,7 @@ const statusColor = status => ({
 const labelStatus = status => String(status || 'unknown').replaceAll('_', ' ')
 
 export default function SystemEmailIntakeWorkspace({ apiBase, enabled, showToast, mode = 'all' }) {
+  const confirm = useConfirm()
   const [status, setStatus] = useState(null)
   const [templates, setTemplates] = useState([])
   const [messages, setMessages] = useState([])
@@ -152,7 +154,7 @@ export default function SystemEmailIntakeWorkspace({ apiBase, enabled, showToast
   }
 
   const deleteTemplate = async template => {
-    if (!window.confirm(`Delete Email Intake template "${template.name}"?`)) return
+    if (!await confirm({ title: 'Delete email intake template?', description: `Delete "${template.name}"?`, destructive: true, confirmLabel: 'Delete' })) return
     await runAction('template-delete', `/templates/${template.id}`, { method: 'DELETE' })
   }
 

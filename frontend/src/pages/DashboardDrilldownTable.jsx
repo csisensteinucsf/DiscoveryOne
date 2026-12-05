@@ -58,7 +58,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
             {filtered.map((it) => (
               <tr key={it.case_id}>
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Case #${it.case_id}`}</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Matter #${it.case_id}`}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted,#64748b)' }}>
                     ID: {it.case_id}{it.legal_case_name ? ` • ${it.legal_case_name}` : ''}
                   </div>
@@ -68,7 +68,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
                 <td style={{ padding: '10px 6px' }}>{it.requestor || '—'}</td>
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>{String(it.created_at || '').slice(0, 19).replace('T', ' ')}</td>
                 <td style={{ padding: '10px 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open case</button>
+                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open matter</button>
                 </td>
               </tr>
             ))}
@@ -100,7 +100,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
             {filtered.map((it) => (
               <tr key={`${it.case_id}-${it.custodian_id}`}>
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Case #${it.case_id}`}</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Matter #${it.case_id}`}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted,#64748b)' }}>ID: {it.case_id}</div>
                 </td>
                 <td
@@ -124,7 +124,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
                 <td style={{ padding: '10px 6px' }}>{summarize(it.holds_active) || '—'}</td>
                 <td style={{ padding: '10px 6px' }}>{summarize(it.holds_pending) || '—'}</td>
                 <td style={{ padding: '10px 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open case</button>
+                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open matter</button>
                 </td>
               </tr>
             ))}
@@ -155,14 +155,14 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
                   <div style={{ fontSize: 12, color: 'var(--muted,#64748b)' }}>{it.request_type || '—'}</div>
                 </td>
                 <td style={{ padding: '10px 6px' }}>
-                  <div style={{ fontWeight: 600, color: 'var(--text,#0f172a)' }}>{it.case_name || (it.case_id ? `Case #${it.case_id}` : '—')}</div>
+                  <div style={{ fontWeight: 600, color: 'var(--text,#0f172a)' }}>{it.case_name || (it.case_id ? `Matter #${it.case_id}` : '—')}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted,#64748b)' }}>{it.case_id ? `ID: ${it.case_id}` : ''}</div>
                 </td>
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>{String(it.created_at || '').slice(0, 19).replace('T', ' ')}</td>
                 <td style={{ padding: '10px 6px' }}>{it.requestor_email || '—'}</td>
                 <td style={{ padding: '10px 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                   {it.case_id ? (
-                    <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open case</button>
+                    <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open matter</button>
                   ) : (
                     <span style={{ color: 'var(--muted,#64748b)' }}>—</span>
                   )}
@@ -193,7 +193,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
             {filtered.map((it) => (
               <tr key={`${it.case_id}-${it.consent_id}`}>
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Case #${it.case_id}`}</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Matter #${it.case_id}`}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted,#64748b)' }}>ID: {it.case_id}</div>
                 </td>
                 <td style={{ padding: '10px 6px' }}>
@@ -204,7 +204,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>{(it.sent_at || '').slice(0, 19).replace('T', ' ')}</td>
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>{(it.updated_at || '').slice(0, 19).replace('T', ' ')}</td>
                 <td style={{ padding: '10px 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open case</button>
+                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open matter</button>
                 </td>
               </tr>
             ))}
@@ -233,7 +233,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
             {filtered.map((it) => (
               <tr key={`${it.case_id}-${it.search_id}`}>
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Case #${it.case_id}`}</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Matter #${it.case_id}`}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted,#64748b)' }}>ID: {it.case_id}</div>
                 </td>
                 <td style={{ padding: '10px 6px' }}>
@@ -250,7 +250,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
                 <td style={{ padding: '10px 6px' }}>{it.status_delivery || 'not performed'}</td>
                 <td style={{ padding: '10px 6px' }}>{it.custodian_count ?? 0}</td>
                 <td style={{ padding: '10px 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open case</button>
+                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open matter</button>
                 </td>
               </tr>
             ))}
@@ -278,7 +278,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
             {filtered.map((it) => (
               <tr key={`${it.case_id}-${it.custodian_id}`}>
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Case #${it.case_id}`}</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Matter #${it.case_id}`}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted,#64748b)' }}>ID: {it.case_id}</div>
                 </td>
                 <td style={{ padding: '10px 6px' }}>
@@ -289,7 +289,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>{fmt(it.ntp_sent_at)}</td>
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>{fmt(it.ntp_acknowledged_at)}</td>
                 <td style={{ padding: '10px 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open case</button>
+                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open matter</button>
                 </td>
               </tr>
             ))}
@@ -321,7 +321,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
             {filtered.map((it) => (
               <tr key={`${it.case_id}-${it.reminder_id}`}>
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Case #${it.case_id}`}</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Matter #${it.case_id}`}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted,#64748b)' }}>ID: {it.case_id}</div>
                 </td>
                 <td style={{ padding: '10px 6px' }}>
@@ -335,7 +335,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
                 <td style={{ padding: '10px 6px' }}>{it.send_count ?? 0}</td>
                 <td style={{ padding: '10px 6px' }}>{it.reminder_status || 'unknown'}</td>
                 <td style={{ padding: '10px 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open case</button>
+                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open matter</button>
                 </td>
               </tr>
             ))}
@@ -363,7 +363,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
             {filtered.map((it) => (
               <tr key={`${it.case_id}-${it.ticket}-${it.entry_id || ''}`}>
                 <td style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Case #${it.case_id}`}</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text,#0f172a)' }}>{it.case_name || `Matter #${it.case_id}`}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted,#64748b)' }}>ID: {it.case_id}</div>
                 </td>
                 <td style={{ padding: '10px 6px' }}>{(it.category || '').replace(/_/g, ' ') || '—'}</td>
@@ -381,7 +381,7 @@ export function DrilldownTable({ kind, items, filter, loading, onOpenCase, onOpe
                   {it.assigned_to_email ? <div style={{ fontSize: 12, color: 'var(--muted,#64748b)' }}>{it.assigned_to_email}</div> : null}
                 </td>
                 <td style={{ padding: '10px 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open case</button>
+                  <button type="button" className="btn secondary" onClick={() => onOpenCase?.(it.case_id)}>Open matter</button>
                 </td>
               </tr>
             ))}

@@ -69,6 +69,11 @@ def _handle_reminder_send(
     if not (custodian.email or "").strip():
         reminder.status = "cancelled"
         return
+    try:
+        ntp_helpers.ensure_archive_copy_configured()
+    except Exception as exc:
+        _debug_suppressed("NTP reminder blocked by archive configuration", exc)
+        return
     new_token, token_value = ntp_helpers._create_ntp_token(
         db,
         case_id=case.id,

@@ -403,9 +403,14 @@ export default function CaseDetail() {
     }
   }, [apiBase, caseId, setHoldBaseline])
   reloadCustodiansRef.current = reloadCustodians
+  const [ntpHoldRefreshVersion, setNtpHoldRefreshVersion] = useState(0)
   const refreshHoldDerivedViews = useCallback(async () => {
     await Promise.all([reloadCustodians(), loadHoldsDetail()])
   }, [loadHoldsDetail, reloadCustodians])
+  const onNtpSent = useCallback(async () => {
+    setNtpHoldRefreshVersion(version => version + 1)
+    await refreshHoldDerivedViews()
+  }, [refreshHoldDerivedViews])
   const {
     ntpTemplates,
     ntpTemplatesLoading,
@@ -475,7 +480,7 @@ export default function CaseDetail() {
     caseId,
     caseData,
     custodians,
-    setCustodians,
+    onNtpSent,
     isTech,
     showToast,
   })
@@ -790,9 +795,9 @@ export default function CaseDetail() {
       }
     }
     const accepted = await confirmDialog({
-      title: nextClosed ? 'Close case?' : 'Reopen case?',
+      title: nextClosed ? 'Close matter?' : 'Reopen matter?',
       description: nextClosed ? 'This will mark the matter as closed.' : 'This will mark the matter as open again.',
-      confirmLabel: nextClosed ? 'Close case' : 'Reopen case',
+      confirmLabel: nextClosed ? 'Close matter' : 'Reopen matter',
       cancelLabel: 'Cancel',
     })
     if (!accepted) return
@@ -819,7 +824,7 @@ export default function CaseDetail() {
       if (!res.ok) throw new Error(payload?.detail || payload?.message || 'Unable to submit closure request.')
       setShowCloseCaseModal(false)
       setCloseCaseNote('')
-      showToast('Case closure request submitted.', { variant: 'success' })
+      showToast('Matter closure request submitted.', { variant: 'success' })
     } catch (err) {
       showToast(err?.message || 'Unable to submit closure request.', { variant: 'error' })
     } finally {
@@ -1048,6 +1053,7 @@ export default function CaseDetail() {
                   showToast={showToast}
                   onHoldDataChanged={refreshHoldDerivedViews}
                   initialHoldId={linkedHoldId}
+                  refreshVersion={ntpHoldRefreshVersion}
                   onSendNtp={isTech ? undefined : openSendNtpForHold}
                   ntpBusy={ntpHoldsLoading || sendingNtp}
                 />

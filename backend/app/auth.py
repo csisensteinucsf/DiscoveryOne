@@ -1519,6 +1519,7 @@ def update_preferences(
         allowed_columns = {
             "secondary_case_name",
             "matter_number",
+            "matter_type",
             "internal_counsel",
             "analyst",
             "requestor",
@@ -1539,6 +1540,7 @@ def update_preferences(
         preferences = dict(getattr(user, "ui_preferences", {}) or {})
         cases_preferences = dict(preferences.get("cases") or {})
         cases_preferences["visible_columns"] = normalized_columns
+        cases_preferences["matter_type_column_initialized"] = True
         preferences["cases"] = cases_preferences
         user.ui_preferences = preferences
         updated = True

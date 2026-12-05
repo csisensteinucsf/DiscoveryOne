@@ -36,7 +36,7 @@ export default function CaseRequestIntakeStep({
               <div className="form-section__body">
                 {caseContext?.name && !isNewCase && (
                   <div className="callout">
-                    <strong>Case:</strong> {caseContext.name}
+                    <strong>Matter:</strong> {caseContext.name}
                   </div>
                 )}
                 {isNewCase && (

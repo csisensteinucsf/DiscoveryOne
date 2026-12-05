@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
+from .preservation_catalog import source_display_label
 from . import models
 from .hold_workflows import _legacy_source_status
 from .preservation_catalog import configured_hold_catalog
@@ -54,7 +55,7 @@ def case_closure_readiness(db: Session, case_id: int) -> dict:
             "custodian_id": int(custodian.id),
             "custodian_name": custodian.name,
             "source_key": source.source_key,
-            "source_label": source.source_label,
+            "source_label": source_display_label(source.source_key, source.source_label),
             "status": source.status,
         }
         for source, _membership, hold, custodian in source_rows

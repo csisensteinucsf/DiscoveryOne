@@ -1,3 +1,4 @@
+import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 const templateDefaults = {
@@ -37,6 +38,7 @@ export function useSystemNtpTemplates({
   normalizeGroupValue,
   showToast,
 }) {
+  const confirm = useConfirm()
   const [ntpTemplates, setNtpTemplates] = useState([])
   const [ntpTemplatesLoading, setNtpTemplatesLoading] = useState(false)
   const [ntpGroupOptions, setNtpGroupOptions] = useState([])
@@ -269,6 +271,14 @@ export function useSystemNtpTemplates({
     setTemplateSaving(true)
     setTemplateStatus(null)
     try {
+      if (!/\{\{ack_link(?:_url)?\}\}/.test(templateForm.body)) {
+        const accepted = await confirm({
+          title: 'Save without an acknowledgment link?',
+          description: 'There is no acknowledgment link for the custodian to click to acknowledge receipt. Are you sure you want to save the template without one?',
+          confirmLabel: 'Save without link',
+        })
+        if (!accepted) return
+      }
       const normalizeEmails = (raw) => (raw || '')
         .split(',')
         .map(addr => addr.trim())
@@ -304,11 +314,11 @@ export function useSystemNtpTemplates({
     } finally {
       setTemplateSaving(false)
     }
-  }, [apiBase, closeTemplateModal, editingTemplate, isRequestor, loadNtpGroups, loadTemplates, showToast, templateForm, userGroup])
+  }, [apiBase, closeTemplateModal, confirm, editingTemplate, isRequestor, loadNtpGroups, loadTemplates, showToast, templateForm, userGroup])
 
   const deleteTemplate = useCallback(async (tpl) => {
     if (!tpl) return
-    if (!window.confirm(`Delete template "${tpl.name}"?`)) return
+    if (!await confirm({ title: 'Delete NTP template?', description: `Delete "${tpl.name}"?`, destructive: true, confirmLabel: 'Delete' })) return
     try {
       const res = await fetch(`${apiBase}/ntp/templates/${tpl.id}`, { method: 'DELETE', credentials: 'include' })
       if (!res.ok) throw new Error(await res.text())
@@ -318,7 +328,7 @@ export function useSystemNtpTemplates({
     } catch (err) {
       showToast(err?.message || 'Failed to delete template.', { variant: 'error' })
     }
-  }, [apiBase, loadNtpGroups, loadTemplates, showToast])
+  }, [apiBase, confirm, loadNtpGroups, loadTemplates, showToast])
 
   return {
     ntpTemplates,

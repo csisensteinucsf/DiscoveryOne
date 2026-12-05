@@ -49,12 +49,13 @@ export function useCasesGrouping({ openCases, closedCases, stats, analysts, anal
     analyst: '',
     requestor: '',
     matter: '',
+    matterType: '',
     counsel: '',
     notes: '',
   })
 
   const resetCaseFilters = () => {
-    setCaseFilters({ name: '', legal: '', analyst: '', requestor: '', matter: '', counsel: '', notes: '' })
+    setCaseFilters({ name: '', legal: '', analyst: '', requestor: '', matter: '', matterType: '', counsel: '', notes: '' })
     setCaseSort({ key: 'created', dir: 'desc' })
   }
 
@@ -101,6 +102,9 @@ export function useCasesGrouping({ openCases, closedCases, stats, analysts, anal
       const matterHit = (filters.matter || '').trim()
         ? (c.matter_number || c.servicenow_inc_number || '').toLowerCase().includes(filters.matter.toLowerCase())
         : true
+      const matterTypeHit = (filters.matterType || '').trim()
+        ? String(c.matter_type || '').toLowerCase().includes(filters.matterType.trim().toLowerCase())
+        : true
       const counselHit = (filters.counsel || '').trim()
         ? (c.internal_counsel || c.uc_attorney || c.attorney || c.ler_representative || '').toLowerCase().includes(filters.counsel.toLowerCase())
         : true
@@ -108,7 +112,7 @@ export function useCasesGrouping({ openCases, closedCases, stats, analysts, anal
         ? (c.description || '').toLowerCase().includes(filters.notes.toLowerCase())
         : true
 
-      return nameHit && legalHit && analystHit && requestorHit && matterHit && counselHit && notesHit
+      return nameHit && legalHit && analystHit && requestorHit && matterHit && matterTypeHit && counselHit && notesHit
     })
 
     const key = caseSort.key
@@ -124,6 +128,7 @@ export function useCasesGrouping({ openCases, closedCases, stats, analysts, anal
       if (key === 'attorney') {
         return (c.internal_counsel || c.uc_attorney || c.attorney || c.ler_representative || '').toLowerCase()
       }
+      if (key === 'matter_type') return String(c.matter_type || '').toLowerCase()
       if (key === 'matter') return (c.matter_number || c.servicenow_inc_number || '').toLowerCase()
       if (key === 'notes') return (c.description || '').toLowerCase()
       if (key === 'hold') {

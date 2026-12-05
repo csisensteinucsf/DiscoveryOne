@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
+import { useConfirm } from '../components/ConfirmProvider.jsx'
+import { invalidateSystemSettingsCache } from '../lib/systemSettingsClient.js'
 
 const DEFAULT_TYPES = [
   'Public Record Request',
@@ -9,6 +11,10 @@ const DEFAULT_TYPES = [
 ]
 
 export default function SystemMatterTypesPanel({ apiBase = '/api', isSysAdmin, titleStyle }) {
+  const confirm = useConfirm()
+  const [ready, setReady] = useState(false)
+  const savedTypes = useRef(DEFAULT_TYPES)
+  const pending = useRef(false)
   const [matterTypes, setMatterTypes] = useState(DEFAULT_TYPES)
   const [newType, setNewType] = useState('')
   const [busy, setBusy] = useState(false)
@@ -20,7 +26,9 @@ export default function SystemMatterTypesPanel({ apiBase = '/api', isSysAdmin, t
       const response = await fetch(`${apiBase}/system/matter-types`, { credentials: 'include' })
       if (!response.ok) throw new Error(`Request failed (${response.status})`)
       const payload = await response.json()
-      setMatterTypes(Array.isArray(payload?.matter_types) ? payload.matter_types : DEFAULT_TYPES)
+      savedTypes.current = Array.isArray(payload?.matter_types) ? payload.matter_types : DEFAULT_TYPES
+      setMatterTypes(savedTypes.current)
+      setReady(true)
     } catch (error) {
       setStatus(error?.message || 'Unable to load matter types.')
     }
@@ -28,19 +36,20 @@ export default function SystemMatterTypesPanel({ apiBase = '/api', isSysAdmin, t
 
   useEffect(() => { load() }, [load])
 
-  const addType = () => {
-    const value = newType.trim()
-    if (!value) return
-    if (value.toLowerCase() === 'other' || matterTypes.some(item => item.toLowerCase() === value.toLowerCase())) {
-      setStatus('Matter types must be unique. “Other” is added automatically to Matter forms.')
-      return
+  const save = async (next) => {
+    if (!ready || pending.current) return false
+    const values = next.map(value => value.trim())
+    const normalized = values.map(value => value.toLowerCase())
+    if (!values.length || values.some(value => !value || value.length > 255) || normalized.includes('other') || new Set(normalized).size !== normalized.length) {
+      setStatus('Enter at least one unique matter type. "Other" is added automatically.')
+      setMatterTypes(savedTypes.current)
+      return false
     }
-    setMatterTypes(current => [...current, value])
-    setNewType('')
-    setStatus('')
-  }
-
-  const save = async () => {
+    if (JSON.stringify(values) === JSON.stringify(savedTypes.current)) {
+      setMatterTypes(savedTypes.current)
+      return true
+    }
+    pending.current = true
     setBusy(true)
     setStatus('')
     try {
@@ -48,17 +57,38 @@ export default function SystemMatterTypesPanel({ apiBase = '/api', isSysAdmin, t
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ matter_types: matterTypes }),
+        body: JSON.stringify({ matter_types: values }),
       })
       const payload = await response.json().catch(() => null)
       if (!response.ok) throw new Error(payload?.detail || `Request failed (${response.status})`)
-      setMatterTypes(payload.matter_types)
+      savedTypes.current = payload.matter_types
+      setMatterTypes(savedTypes.current)
+      invalidateSystemSettingsCache(apiBase)
       setStatus('Matter types saved.')
+      return true
     } catch (error) {
+      setMatterTypes(savedTypes.current)
       setStatus(error?.message || 'Unable to save matter types.')
+      return false
     } finally {
+      pending.current = false
       setBusy(false)
     }
+  }
+
+  const addType = async () => {
+    const value = newType.trim()
+    if (value && await save([...matterTypes, value])) setNewType('')
+  }
+
+  const removeType = async index => {
+    if (pending.current || matterTypes.length <= 1) return
+    pending.current = true
+    setBusy(true)
+    const accepted = await confirm({ title: 'Remove matter type?', description: 'Remove "' + matterTypes[index] + '" from future matter choices? Existing matters keep their saved type.', destructive: true, confirmLabel: 'Remove' })
+    pending.current = false
+    setBusy(false)
+    if (accepted) await save(matterTypes.filter((_, itemIndex) => itemIndex !== index))
   }
 
   if (!isSysAdmin) return null
@@ -69,21 +99,23 @@ export default function SystemMatterTypesPanel({ apiBase = '/api', isSysAdmin, t
           <h3 style={titleStyle}>Matter Types</h3>
           <p className="muted">Manage the organization-approved choices shown when a Matter is created.</p>
         </div>
-        <button type="button" className="btn primary" onClick={save} disabled={busy || !matterTypes.length}>
-          {busy ? 'Saving...' : 'Save Matter Types'}
-        </button>
+        <span className="muted" role="status">{busy ? 'Saving...' : 'Changes save automatically'}</span>
       </div>
 
       <div className="system-matter-type-list">
         {matterTypes.map((matterType, index) => (
-          <div className="system-matter-type-row" key={`${matterType}-${index}`}>
+          <div className="system-matter-type-row" key={index}>
             <input
               className="input"
               aria-label={`Matter type ${index + 1}`}
               value={matterType}
+              disabled={!ready || busy}
+              maxLength={255}
+              onBlur={() => save(matterTypes)}
+              onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }}
               onChange={event => setMatterTypes(current => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))}
             />
-            <button type="button" className="icon-button danger" title="Remove matter type" aria-label={`Remove ${matterType}`} onClick={() => setMatterTypes(current => current.filter((_, itemIndex) => itemIndex !== index))}>
+            <button type="button" className="icon-button danger" title="Remove matter type" aria-label={`Remove ${matterType}`} disabled={!ready || busy || matterTypes.length <= 1} onClick={() => removeType(index)}>
               <Trash2 size={17} aria-hidden="true" />
             </button>
           </div>
@@ -91,8 +123,8 @@ export default function SystemMatterTypesPanel({ apiBase = '/api', isSysAdmin, t
       </div>
 
       <div className="system-matter-type-add">
-        <input className="input" value={newType} onChange={event => setNewType(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addType() } }} placeholder="Add a matter type" />
-        <button type="button" className="btn secondary" onClick={addType}><Plus size={16} aria-hidden="true" /> Add</button>
+        <input className="input" value={newType} maxLength={255} disabled={!ready || busy} onChange={event => setNewType(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addType() } }} placeholder="Add a matter type" />
+        <button type="button" className="btn secondary" onClick={addType} disabled={!ready || busy || !newType.trim()}><Plus size={16} aria-hidden="true" /> Add</button>
       </div>
       {status ? <div className={status.endsWith('saved.') ? 'alert success' : 'alert'}>{status}</div> : null}
     </section>

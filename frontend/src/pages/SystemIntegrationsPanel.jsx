@@ -1,5 +1,6 @@
 import { Cloud, Mail, Pencil, Plus, RotateCw, Search, Settings, Shield, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useConfirm } from '../components/ConfirmProvider.jsx'
 import IntegrationEnabledSwitch from './IntegrationEnabledSwitch.jsx'
 import SystemBackendRestartModal from './SystemBackendRestartModal.jsx'
 import SystemEmailIntakeWorkspace from './SystemEmailIntakeWorkspace.jsx'
@@ -33,6 +34,7 @@ export default function SystemIntegrationsPanel({
   showToast,
   onOpenSmtp,
 }) {
+  const confirm = useConfirm()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All')
   const [editingKey, setEditingKey] = useState(null)
@@ -79,6 +81,12 @@ export default function SystemIntegrationsPanel({
     }
   }
   const toggleIntegration = async (integration, value) => {
+    if (!await confirm({
+      title: (value ? 'Enable ' : 'Disable ') + integration.name + '?',
+      description: 'This changes which integrations DiscoveryOne can use for active workflows.',
+      confirmLabel: value ? 'Enable' : 'Disable',
+      destructive: !value,
+    })) return
     const next = setIntegrationEnabled(integrationSettings, integration.key, value)
     const saved = await saveIntegrationSettings(next)
     if (saved) promptForRestart()

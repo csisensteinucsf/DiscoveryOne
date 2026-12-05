@@ -1,6 +1,8 @@
+import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { useCallback, useRef, useState } from 'react'
 
 export function useSystemBackupsWorkflow({ apiBase, isSysAdmin }) {
+  const confirm = useConfirm()
   const [lastBackup, setLastBackup] = useState(null)
   const [backupHealth, setBackupHealth] = useState(null)
   const [backupsLoading, setBackupsLoading] = useState(false)
@@ -120,9 +122,7 @@ export function useSystemBackupsWorkflow({ apiBase, isSysAdmin }) {
       setRestoreStatus('Choose a backup file first.')
       return
     }
-    const confirmation = window.prompt(
-      'THIS WILL REPLACE THE ENTIRE DATABASE\n\nType RESTORE if you are sure.'
-    )
+    const confirmation = await confirm({ title: 'Restore database backup?', description: 'This will replace the entire database.', input: { label: 'Type RESTORE to confirm', expectedValue: 'RESTORE' }, destructive: true, confirmLabel: 'Restore' })
     if ((confirmation || '').trim() !== 'RESTORE') {
       setRestoreStatus('Restore cancelled.')
       return

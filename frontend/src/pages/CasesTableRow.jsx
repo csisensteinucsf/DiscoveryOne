@@ -32,7 +32,7 @@ export const tableStyles = {
     lineHeight: 1.15,
     color: 'var(--muted,#475467)',
     padding: '6px 7px',
-    background: '#eef2f6',
+    background: 'var(--row-hover, #eef2f6)',
     borderBottom: '1px solid #e5e7eb',
   },
   row: { borderBottom: '1px solid var(--border,#1f2937)' },
@@ -40,6 +40,7 @@ export const tableStyles = {
   caseNameCell: { width: 190 },
   legalCaseCell: { width: 180 },
   matterCell: { width: 135 },
+  matterTypeCell: { width: 155, overflowWrap: 'anywhere' },
   counselCell: { width: 170 },
   analystCell: { width: 105 },
   requestorCell: { width: 155 },
@@ -98,6 +99,7 @@ export function CasesTableRow({
         <td style={{ ...tableStyles.cell, ...tableStyles.legalCaseCell }}>{c.legal_case_name || ''}</td>
       )}
       {columnVisible('matter_number') && <td style={{ ...tableStyles.cell, ...tableStyles.matterCell }}>{c.matter_number || c.servicenow_inc_number || '-'}</td>}
+      {columnVisible('matter_type') && <td style={{ ...tableStyles.cell, ...tableStyles.matterTypeCell }}>{c.matter_type || '-'}</td>}
       {columnVisible('internal_counsel') && <td style={{ ...tableStyles.cell, ...tableStyles.counselCell }}>{c.internal_counsel || '-'}</td>}
       {columnVisible('analyst') && <td style={{ ...tableStyles.cell, ...tableStyles.analystCell }}>{analystFirstName(c.analyst_id)}</td>}
       {columnVisible('requestor') && <td style={{ ...tableStyles.cell, ...tableStyles.requestorCell }}>

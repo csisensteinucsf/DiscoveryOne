@@ -642,8 +642,10 @@ def custodian_detail(
         detail["holds"]["box"] = detail["holds"]["box"] or bool(cust.holds_box)
         detail["holds"]["slack"] = detail["holds"]["slack"] or bool(cust.holds_slack)
         detail["holds"]["rubrik_restore"] = detail["holds"]["rubrik_restore"] or bool(cust.holds_rubrik_restore)
-        if getattr(cust, "ntp_status", None):
-            detail["ntp_statuses"].append(cust.ntp_status)
+        from .hold_workflows import custodian_ntp_summary
+        ntp_status = custodian_ntp_summary(db, cust.id).get("ntp_status", cust.ntp_status)
+        if ntp_status:
+            detail["ntp_statuses"].append(ntp_status)
         if getattr(cust, "consent_status", None):
             detail["consent_statuses"].append(cust.consent_status)
         if _is_separated(cust):

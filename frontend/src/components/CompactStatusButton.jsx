@@ -4,7 +4,7 @@ import { Check, ChevronDown } from 'lucide-react'
 
 import { compactStatusTone as statusTone, compactStatusMenuPosition, compactStatusNextIndex } from './compactStatusUtils.js'
 
-export default function CompactStatusButton({ value, options, label, onChange, disabled = false, readOnly = false }) {
+export default function CompactStatusButton({ value, options, label, onChange, disabled = false, readOnly = false, prefix }) {
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState(null)
   const trigger = useRef(null)
@@ -59,7 +59,7 @@ export default function CompactStatusButton({ value, options, label, onChange, d
     if (event.key === 'Tab') { event.stopPropagation(); setOpen(false); trigger.current?.focus() }
   }
 
-  if (readOnly) return <span className={'compact-status is-' + tone}><span className="compact-status__dot" aria-hidden="true" />{text}</span>
+  if (readOnly) return <span className={'compact-status is-' + tone} title={label + ': ' + text}><span className="compact-status__dot" aria-hidden="true" />{prefix ? prefix + ': ' : ''}{text}</span>
   return <>
     <button ref={trigger} type="button" className={'compact-status compact-status--button is-' + tone}
       aria-label={label + ': ' + text} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}

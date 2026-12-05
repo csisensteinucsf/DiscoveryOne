@@ -43,3 +43,41 @@ def test_template_permissions_validation_and_duplicates(catalog, db_session):
         with pytest.raises(HTTPException) as error:
             templates._save(invalid, None, db_session, admin, None)
         assert error.value.status_code == status
+
+
+
+def test_template_changes_add_pending_sources_without_erasing_existing_status(catalog, db_session, monkeypatch):
+    from app import case_holds, hold_workflows
+    monkeypatch.setattr(case_holds, "configured_hold_catalog", lambda **kw: [
+        ("box", "holds_box", "Box"), ("email", "holds_email", "Email"),
+    ])
+    monkeypatch.setattr(hold_workflows, "configured_hold_catalog", lambda **kw: [
+        ("box", "holds_box", "Box"), ("email", "holds_email", "Email"),
+    ])
+    admin = create_user(db_session)
+    matter = create_case(db_session)
+    custodian = models.Custodian(case_id=matter.id, name="Person")
+    db_session.add(custodian)
+    db_session.flush()
+    template = templates.create_template(templates.PreservationTemplateInput(name="Plan", sources=["email"]), None, db_session, admin)
+    hold = case_holds.create_case_hold(matter.id, case_holds.CaseHoldCreate(preservation_template_name="Plan"), db=db_session, user=admin)
+    case_holds.add_hold_custodians(matter.id, hold["id"], case_holds.HoldCustodianAssignment(custodian_ids=[custodian.id]), db=db_session, user=admin)
+    member = db_session.query(models.HoldCustodian).filter_by(hold_id=hold["id"]).one()
+    hold_workflows.set_membership_preservation_status(db_session, member, "email", "active")
+    db_session.commit()
+
+    # Simulate a newly available source with no existing membership row.
+    box = next(row for row in member.preservation_sources if row.source_key == "box")
+    db_session.delete(box)
+    db_session.commit()
+    templates.update_template(template["id"], templates.PreservationTemplateInput(name="Plan", sources=["box"]), None, db_session, admin)
+
+    result = case_holds.list_case_holds(matter.id, db=db_session, user=admin)["holds"][0]
+    assert result["preservation_source_options"] == [{"source_key": "box", "source_label": "Box"}]
+    statuses = {row["source_key"]: row["status"] for row in result["custodians"][0]["preservation_sources"]}
+    assert statuses == {"email": "active", "box": "pending"}
+
+    templates.update_template(template["id"], templates.PreservationTemplateInput(name="Plan", sources=["box", "email"]), None, db_session, admin)
+    result = case_holds.list_case_holds(matter.id, db=db_session, user=admin)["holds"][0]
+    assert {row["source_key"] for row in result["preservation_source_options"]} == {"box", "email"}
+    assert {row["source_key"]: row["status"] for row in result["custodians"][0]["preservation_sources"]} == statuses

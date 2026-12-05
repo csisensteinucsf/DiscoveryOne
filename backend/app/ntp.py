@@ -165,6 +165,15 @@ def ntp_archive_copy_required() -> bool:
     return _ntp_bool("archive_copy_required", "NTP_ARCHIVE_COPY_REQUIRED", False)
 
 
+def ensure_archive_copy_configured() -> None:
+    if ntp_archive_copy_required():
+        from email_validator import validate_email, EmailNotValidError
+        try:
+            validate_email(_required_ntp_archive_bcc(), check_deliverability=False, allow_smtputf8=False)
+        except EmailNotValidError as exc:
+            raise HTTPException(422, "Archive copy delivery is required. Configure a valid Archive BCC address in System > NTP Templates.") from exc
+
+
 
 _ALLOWED_TEMPLATE_TAGS = ["p", "br", "strong", "em", "ul", "ol", "li", "a", "span", "div", "b", "i", "u", "mark"]
 _ALLOWED_TEMPLATE_ATTRS = {
@@ -627,6 +636,7 @@ def send_ntp_notices(
     requestor_label = case.requestor or ""
     if not mail_provider_ready():
         raise HTTPException(status_code=503, detail="Mail provider is not configured")
+    ensure_archive_copy_configured()
     actor_email = (getattr(user, "email", None) or "").strip()
     if not actor_email:
         # Fallback: some deployments use username as email

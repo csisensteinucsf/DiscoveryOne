@@ -18,6 +18,7 @@ import {
 } from './caseCustomFields.js'
 import {
   defaultCaseForm,
+  resolveCaseColumns,
   displayNameFromEmail,
   firstToken,
   formatGroupLabel,
@@ -32,6 +33,7 @@ import {
 const DEFAULT_CASE_COLUMNS = [
   'secondary_case_name',
   'matter_number',
+  'matter_type',
   'internal_counsel',
   'analyst',
   'requestor',
@@ -95,10 +97,9 @@ export default function Cases({ apiBase }) {
   const primaryCaseNameLabel = useLegalCaseNameAsPrimary ? 'Matter Name' : 'eDiscovery Name'
   const prefersLegalCaseLabel = requestorGroup === 'risk' || requestorGroup === 'legal'
   const secondaryCaseNameLabel = prefersLegalCaseLabel ? 'Legal Matter Name' : 'Matter Name'
-  const savedColumns = user?.ui_preferences?.cases?.visible_columns
-  const [visibleColumns, setVisibleColumns] = useState(
-    Array.isArray(savedColumns) ? savedColumns : DEFAULT_CASE_COLUMNS
-  )
+  const savedPreferences = user?.ui_preferences?.cases
+  const [visibleColumns, setVisibleColumns] = useState(() => resolveCaseColumns(savedPreferences, DEFAULT_CASE_COLUMNS))
+  const [columnSaving, setColumnSaving] = useState(false)
   const isColumnVisible = (key) => visibleColumns.includes(key)
   const showSecondaryColumn = showSecondaryCaseNameColumn && isColumnVisible('secondary_case_name')
   const caseTableColumnCount = 2 + DEFAULT_CASE_COLUMNS.reduce(
@@ -192,8 +193,7 @@ export default function Cases({ apiBase }) {
   useEffect(() => { load() }, [isTech])
 
   useEffect(() => {
-    const next = user?.ui_preferences?.cases?.visible_columns
-    if (Array.isArray(next)) setVisibleColumns(next)
+    setVisibleColumns(resolveCaseColumns(user?.ui_preferences?.cases, DEFAULT_CASE_COLUMNS))
   }, [user?.ui_preferences])
 
   useEffect(() => {
@@ -258,6 +258,8 @@ export default function Cases({ apiBase }) {
   }
 
   const toggleCaseColumn = async (key) => {
+    if (columnSaving) return
+    setColumnSaving(true)
     const previous = visibleColumns
     const next = previous.includes(key)
       ? previous.filter(item => item !== key)
@@ -272,10 +274,11 @@ export default function Cases({ apiBase }) {
       })
       if (!response.ok) throw new Error('Unable to save column preferences')
       await refreshUser()
+      if (key === 'matter_type' && !next.includes(key)) setCaseFilters(filters => ({ ...filters, matterType: '' }))
     } catch {
       setVisibleColumns(previous)
       showToast('Unable to save Cases column preferences.', { variant: 'error' })
-    }
+    } finally { setColumnSaving(false) }
   }
 
   const updateLegalCaseName = (value) => {
@@ -526,7 +529,7 @@ export default function Cases({ apiBase }) {
       } catch {
         navigate(0)
       }
-      showToast(editingId ? 'Matter updated.' : 'Case created.', { variant: 'success' })
+      showToast(editingId ? 'Matter updated.' : 'Matter created.', { variant: 'success' })
       return
     }
     const t = await res.text().catch(() => '')
@@ -547,9 +550,9 @@ export default function Cases({ apiBase }) {
       return
     }
     const accepted = await confirmDialog({
-      title: 'Reopen case',
+      title: 'Reopen matter',
       description: 'Reopen this matter and move it to Active Matters?',
-      confirmLabel: 'Reopen case',
+      confirmLabel: 'Reopen matter',
     })
     if (!accepted) return
     await updateClosedState(caseRecord, false)
@@ -567,7 +570,7 @@ export default function Cases({ apiBase }) {
       const message = detail?.detail?.message || detail?.detail || 'Unknown error'
       throw new Error(typeof message === 'string' ? message : 'Unable to update matter status')
     }
-    showToast(closed ? 'Case closed.' : 'Case reopened.', { variant: 'success' })
+    showToast(closed ? 'Matter closed.' : 'Matter reopened.', { variant: 'success' })
     await load()
   }
 
@@ -633,7 +636,7 @@ export default function Cases({ apiBase }) {
         return
       }
 
-      showToast('Case permanently deleted.', { variant: 'success' })
+      showToast('Matter permanently deleted.', { variant: 'success' })
       setDeleteTarget(null)
       setDeleteWarning(null)
       setDeleteOverrideReason('')
@@ -702,11 +705,13 @@ export default function Cases({ apiBase }) {
               <input
                 type="checkbox"
                 checked={isColumnVisible(key)}
+                disabled={columnSaving}
                 onChange={() => toggleCaseColumn(key)}
               />
               <span>{({
                 secondary_case_name: secondaryCaseNameLabel,
                 matter_number: 'Matter Number',
+                matter_type: 'Matter Type',
                 internal_counsel: internalCounselLabel,
                 analyst: 'Analyst',
                 requestor: 'Requestor',

@@ -2,7 +2,7 @@ export const NTP_STATUS_OPTIONS = [
   { value: 'silent', label: 'Silent' },
   { value: 'not sent', label: 'Not sent' },
   { value: 'sent', label: 'Sent' },
-  { value: 'acknowledged', label: 'ACK' },
+  { value: 'acknowledged', label: 'Acknowledged' },
 ]
 
 export const CONSENT_STATUS_OPTIONS = [

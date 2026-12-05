@@ -13,20 +13,20 @@ const Chip = ({ kind = "default", children, title }) => {
     borderRadius: 999,
     fontSize: 12,
     lineHeight: "18px",
-    border: "1px solid #e5e7eb",
-    background: "#f8fafc",
-    color: "#334155",
+    border: "1px solid var(--border, #e5e7eb)",
+    background: "var(--row-hover, #f8fafc)",
+    color: "var(--text, #334155)",
     whiteSpace: "nowrap",
   };
   const theme =
     kind === "red"
-      ? { borderColor: "#fecaca", background: "#fee2e2", color: "#991b1b" }
+      ? { borderColor: "#fecaca", background: "#fee2e2", color: "var(--badge-danger-fg, #991b1b)" }
       : kind === "green"
       ? { borderColor: "#bbf7d0", background: "#dcfce7", color: "#065f46" }
       : kind === "blue"
       ? { borderColor: "#bfdbfe", background: "#dbeafe", color: "#1e3a8a" }
       : kind === "yellow"
-      ? { borderColor: "#fde68a", background: "#fef3c7", color: "#92400e" }
+      ? { borderColor: "#fde68a", background: "#fef3c7", color: "var(--badge-warn-fg, #92400e)" }
       : {};
   const compact =
     kind === "blue-letter" || kind === "yellow-letter"
@@ -43,7 +43,7 @@ const Chip = ({ kind = "default", children, title }) => {
     kind === "blue-letter"
       ? { borderColor: "#bfdbfe", background: "#dbeafe", color: "#1e3a8a" }
       : kind === "yellow-letter"
-      ? { borderColor: "#fde68a", background: "#fef3c7", color: "#92400e" }
+      ? { borderColor: "#fde68a", background: "#fef3c7", color: "var(--badge-warn-fg, #92400e)" }
       : {};
   return (
     <span title={title} style={{ ...base, ...theme, ...compact, ...letterTheme }}>
@@ -112,7 +112,7 @@ function HeaderCard({ data }) {
                 {data.email}
               </a>
             ) : (
-              <span style={{ color: "#64748b" }}>no email</span>
+              <span style={{ color: "var(--muted, #64748b)" }}>no email</span>
             )}
           </div>
         </div>
@@ -130,7 +130,7 @@ function HeaderCard({ data }) {
 function CasesCard({ cases }) {
   const open = (cases || []).filter(c => !c.closed);
   const closed = (cases || []).filter(c => c.closed);
-  const sectionLabelStyle = { fontSize: 12, color: "#64748b", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.4 };
+  const sectionLabelStyle = { fontSize: 12, color: "var(--muted, #64748b)", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.4 };
   const listStyle = { display: "grid", gap: 8, margin: 0, padding: 0, listStyle: "none" };
   const rowStyle = {
     display: "grid",
@@ -138,9 +138,9 @@ function CasesCard({ cases }) {
     alignItems: "center",
     gap: 12,
     padding: "8px 10px",
-    border: "1px solid #e5e7eb",
+    border: "1px solid var(--border, #e5e7eb)",
     borderRadius: 10,
-    background: "#fff",
+    background: "var(--card, #fff)",
   };
   const statusStyle = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" };
 
@@ -154,7 +154,7 @@ function CasesCard({ cases }) {
         {c.closed ? <Chip>closed</Chip> : <Chip kind="green">open</Chip>}
         {c.consent ? (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <span style={{ color: "#64748b", fontSize: 12 }}>Consent</span>
+            <span style={{ color: "var(--muted, #64748b)", fontSize: 12 }}>Consent</span>
             <ConsentStatusChip consent={c.consent} />
           </span>
         ) : null}
@@ -217,7 +217,7 @@ function HoldsCard({ holds = {} }) {
 function ProfileCard({ data, employeeIdLabel = "Employee ID", onEdit }) {
   const rowStyle = { display: 'grid', gridTemplateColumns: '160px 1fr', gap: 8, marginBottom: 6 }
   const valueStyle = { color: 'var(--text,#0f172a)' }
-  const muted = { color: '#6b7280' }
+  const muted = { color: 'var(--muted, #6b7280)' }
   return (
     <div className="card" style={{ padding: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>

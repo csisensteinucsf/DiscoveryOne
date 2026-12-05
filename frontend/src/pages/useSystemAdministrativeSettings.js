@@ -38,6 +38,7 @@ export function useSystemAdministrativeSettings({
   const [selectedFileName, setSelectedFileName] = useState('No file chosen')
   const [brandingText, setBrandingText] = useState(BRANDING_DEFAULTS)
   const [brandingTextSaving, setBrandingTextSaving] = useState(false)
+  const [brandingTextStatus, setBrandingTextStatus] = useState('')
   const [deploymentSettings, setDeploymentSettings] = useState(DEPLOYMENT_DEFAULTS)
   const [deploymentSaving, setDeploymentSaving] = useState(false)
   const [deploymentStatus, setDeploymentStatus] = useState(null)
@@ -255,6 +256,7 @@ export function useSystemAdministrativeSettings({
   const saveBrandingText = useCallback(async () => {
     if (!canManageBranding || brandingTextSaving) return
     setBrandingTextSaving(true)
+    setBrandingTextStatus('')
     try {
       const payload = {
         app_name: (brandingText.app_name || '').trim() || BRANDING_DEFAULTS.app_name,
@@ -273,10 +275,10 @@ export function useSystemAdministrativeSettings({
         app_name: next.app_name || payload.app_name,
         app_tagline: next.app_tagline || payload.app_tagline,
       })
-      flash('Brand text saved.')
+      setBrandingTextStatus('Brand text saved.')
       signalBrandingUpdate()
     } catch {
-      flash('Unable to save brand text.')
+      setBrandingTextStatus('Unable to save brand text.')
     } finally {
       setBrandingTextSaving(false)
     }
@@ -348,6 +350,7 @@ export function useSystemAdministrativeSettings({
     brandingText,
     setBrandingText,
     brandingTextSaving,
+    brandingTextStatus,
     deploymentSettings,
     setDeploymentSettings,
     deploymentSaving,

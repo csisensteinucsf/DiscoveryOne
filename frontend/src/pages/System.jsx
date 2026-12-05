@@ -81,15 +81,15 @@ export default function System({ apiBase = '/api' }) {
     saveIntegrationSettings,
     loadIntegrations,
     preservationSourcePayload,
+    preservationSources,
+    configurationReady,
     customPreservationInput,
     setCustomPreservationInput,
     customPreservationSources,
-    togglePreservationSource,
     savePreservationSources,
     preservationSaving,
     preservationStatus,
     caseNamingMode,
-    setCaseNamingMode,
     saveCaseNaming,
     caseNamingSaving,
     caseNamingStatus,
@@ -170,6 +170,7 @@ export default function System({ apiBase = '/api' }) {
     brandingText,
     setBrandingText,
     brandingTextSaving,
+    brandingTextStatus,
     deploymentSettings,
     setDeploymentSettings,
     deploymentSaving,
@@ -553,10 +554,11 @@ export default function System({ apiBase = '/api' }) {
           adminOnlyCard={adminOnlyCard}
           titleStyle={titleStyle}
           preservationSourcePayload={preservationSourcePayload}
+          preservationSources={preservationSources}
+          configurationReady={configurationReady}
           customPreservationInput={customPreservationInput}
           setCustomPreservationInput={setCustomPreservationInput}
           customPreservationSources={customPreservationSources}
-          togglePreservationSource={togglePreservationSource}
           savePreservationSources={savePreservationSources}
           preservationSaving={preservationSaving}
           preservationStatus={preservationStatus}
@@ -583,8 +585,8 @@ export default function System({ apiBase = '/api' }) {
           isSysAdmin={isSysAdmin}
           adminOnlyCard={adminOnlyCard}
           titleStyle={titleStyle}
+          configurationReady={configurationReady}
           caseNamingMode={caseNamingMode}
-          setCaseNamingMode={setCaseNamingMode}
           saveCaseNaming={saveCaseNaming}
           caseNamingSaving={caseNamingSaving}
           caseNamingStatus={caseNamingStatus}
@@ -777,6 +779,8 @@ export default function System({ apiBase = '/api' }) {
         setBrandingText={setBrandingText}
         saveBrandingText={saveBrandingText}
         brandingTextSaving={brandingTextSaving}
+        brandingTextStatus={brandingTextStatus}
+        configurationReady={configurationReady}
         deploymentSettings={deploymentSettings}
         setDeploymentSettings={setDeploymentSettings}
         saveDeploymentSettings={saveDeploymentSettings}

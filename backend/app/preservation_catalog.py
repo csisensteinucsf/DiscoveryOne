@@ -34,6 +34,11 @@ def source_key(value: Any) -> str:
     return SOURCE_ALIASES.get(key, key)
 
 
+def source_display_label(key: Any, label: Any) -> str:
+    """Use the current built-in Email label even for previously saved hold rows."""
+    return "Email" if source_key(key) == "email" else str(label or key or "")
+
+
 def preservation_sources_raw() -> list[dict[str, Any]]:
     try:
         raw = load_system_settings().get("preservation_sources") or []

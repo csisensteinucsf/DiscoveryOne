@@ -215,8 +215,8 @@ export default function SystemTicketWorkflowsPanel({
                     <WorkflowField label="Request type" help="Request type value for import-set or custom provider mappings; leave blank when unused.">
                       <input className="input" value={workflow.request_type || ''} onChange={e => updateTicketWorkflow(index, 'request_type', e.target.value)} />
                     </WorkflowField>
-                    <WorkflowField label="Case link label" help="Text label used for the DiscoveryOne case link in the external ticket payload.">
-                      <input className="input" value={workflow.link_label || ''} onChange={e => updateTicketWorkflow(index, 'link_label', e.target.value)} placeholder="Case link" />
+                    <WorkflowField label="Matter link label" help="Text label used for the DiscoveryOne matter link in the external ticket payload.">
+                      <input className="input" value={workflow.link_label || ''} onChange={e => updateTicketWorkflow(index, 'link_label', e.target.value)} placeholder="Matter link" />
                     </WorkflowField>
                   </div>
                 </div>

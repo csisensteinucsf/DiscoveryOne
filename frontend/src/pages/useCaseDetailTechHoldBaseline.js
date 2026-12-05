@@ -1,3 +1,4 @@
+import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { useCallback, useContext, useEffect, useRef } from 'react'
 import { UNSAFE_NavigationContext } from 'react-router-dom'
 import { customPreservationEntry, isCustomHoldKey } from './caseDetailUtils.js'
@@ -11,6 +12,7 @@ export function useCaseDetailTechHoldBaseline({
   setHoldsDirty,
   holdsDirty,
 }) {
+  const confirm = useConfirm()
   const holdsBaselineReady = useRef(false)
   const savedHoldMap = useRef(new Map())
   const { navigator } = useContext(UNSAFE_NavigationContext)
@@ -96,15 +98,20 @@ export function useCaseDetailTechHoldBaseline({
   useEffect(() => {
     if (!isTech || !holdsDirty) return
     if (!navigator?.block) return
+    let active = true
+    let pending = false
     const unblock = navigator.block((tx) => {
-      const ok = window.confirm(HOLD_LEAVE_MESSAGE)
-      if (ok) {
-        unblock()
-        tx.retry()
-      }
+      if (pending) return
+      pending = true
+      void confirm({ title: 'Leave without saving?', description: HOLD_LEAVE_MESSAGE, destructive: true, confirmLabel: 'Leave' }).then(ok => {
+        if (ok && active) {
+          unblock()
+          tx.retry()
+        }
+      }).finally(() => { pending = false })
     })
-    return unblock
-  }, [holdsDirty, isTech, navigator])
+    return () => { active = false; unblock() }
+  }, [confirm, holdsDirty, isTech, navigator])
 
   return { buildHoldState, setHoldBaseline, savedHoldMap, holdsBaselineReady }
 }

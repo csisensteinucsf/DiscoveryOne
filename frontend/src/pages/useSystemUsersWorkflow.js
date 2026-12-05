@@ -1,3 +1,4 @@
+import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { useCallback, useMemo, useState } from 'react'
 import { saveUserRequest } from '../lib/userApi.js'
 import {
@@ -30,6 +31,7 @@ export function useSystemUsersWorkflow({
   normalizeGroupValue,
   flash,
 }) {
+  const confirm = useConfirm()
   const [users, setUsers] = useState([])
   const [editingId, setEditingId] = useState(null)
   const [editingSeedAdmin, setEditingSeedAdmin] = useState(false)
@@ -321,7 +323,7 @@ export function useSystemUsersWorkflow({
     const displayName = (target.first_name || target.last_name)
       ? `${target.first_name || ''} ${target.last_name || ''}`.trim()
       : (target.email || target.username || 'this user')
-    if (!window.confirm(`Delete ${displayName}? This action cannot be undone.`)) return
+    if (!await confirm({ title: 'Delete user?', description: `Delete ${displayName}? This action cannot be undone.`, destructive: true, confirmLabel: 'Delete' })) return
     try {
       const res = await fetch(`${apiBase}/users/${id}`, { method: 'DELETE', credentials: 'include' })
       if (!res.ok) {
@@ -334,7 +336,7 @@ export function useSystemUsersWorkflow({
     } catch (err) {
       showToast(err?.message || 'Unable to delete user.', { variant: 'error' })
     }
-  }, [apiBase, canManageUsers, loadGroups, loadUsers, showToast, users])
+  }, [apiBase, canManageUsers, confirm, loadGroups, loadUsers, showToast, users])
 
   const openGroup = useCallback((group) => {
     if (!group) return
@@ -397,7 +399,8 @@ export function useSystemUsersWorkflow({
 
   const declineRegistration = useCallback(async (request) => {
     if (!canManageUsers) return
-    const reason = window.prompt('Decline reason:', '')
+    const reason = await confirm({ title: 'Decline account request?', input: { label: 'Decline reason (optional)' }, destructive: true, confirmLabel: 'Decline' })
+    if (typeof reason !== 'string') return
     try {
       const res = await fetch(`${apiBase}/auth/register_requests/${request.id}/decline`, {
         method: 'POST',
@@ -411,12 +414,12 @@ export function useSystemUsersWorkflow({
     } catch (err) {
       showToast(err?.message || 'Unable to decline request.', { variant: 'error' })
     }
-  }, [apiBase, canManageUsers, loadRegistrationRequests, showToast])
+  }, [apiBase, canManageUsers, confirm, loadRegistrationRequests, showToast])
 
   const removeRegistrationRequest = useCallback(async (request) => {
     if (!canManageUsers || !request?.id) return
     const label = request?.email ? `${request.name || 'User'} (${request.email})` : (request?.name || 'this request')
-    if (!window.confirm(`Remove account request for ${label}? This only deletes the stale request record.`)) return
+    if (!await confirm({ title: 'Remove account request?', description: `Remove account request for ${label}? This only deletes the stale request record.`, destructive: true, confirmLabel: 'Remove' })) return
     try {
       const res = await fetch(`${apiBase}/auth/register_requests/${request.id}`, {
         method: 'DELETE',
@@ -428,7 +431,7 @@ export function useSystemUsersWorkflow({
     } catch (err) {
       showToast(err?.message || 'Unable to remove request.', { variant: 'error' })
     }
-  }, [apiBase, canManageUsers, loadRegistrationRequests, showToast])
+  }, [apiBase, canManageUsers, confirm, loadRegistrationRequests, showToast])
 
   const openApproveRegistration = useCallback((request) => {
     if (!canManageUsers) return

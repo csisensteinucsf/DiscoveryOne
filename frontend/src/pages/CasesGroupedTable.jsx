@@ -9,6 +9,7 @@ const SORT_OPTIONS = [
   { key: 'name', label: 'Matter name' },
   { key: 'legal', label: 'Legal matter name' },
   { key: 'matter', label: 'Matter number' },
+  { key: 'matter_type', label: 'Matter type' },
   { key: 'attorney', label: 'Internal counsel' },
   { key: 'analyst', label: 'Analyst' },
   { key: 'requestor', label: 'Requestor' },
@@ -52,6 +53,7 @@ export default function CasesGroupedTable({
       <col style={tableStyles.caseNameCell} />
       {showSecondaryCaseNameColumn && <col style={tableStyles.legalCaseCell} />}
       {columnVisible('matter_number') && <col style={tableStyles.matterCell} />}
+      {columnVisible('matter_type') && <col style={tableStyles.matterTypeCell} />}
       {columnVisible('internal_counsel') && <col style={tableStyles.counselCell} />}
       {columnVisible('analyst') && <col style={tableStyles.analystCell} />}
       {columnVisible('requestor') && <col style={tableStyles.requestorCell} />}
@@ -189,6 +191,13 @@ export default function CasesGroupedTable({
                 filterValue={caseFilters.matter}
                 onFilterChange={value => setCaseFilters(filters => ({ ...filters, matter: value }))}
                 style={{ ...tableStyles.headerCell, ...tableStyles.matterCell }}
+              />}
+              {columnVisible('matter_type') && <DataTableHeader
+                label="Matter Type" sortKey="matter_type" sort={caseSort} onSort={toggleSort}
+                filterValue={caseFilters.matterType}
+                onFilterChange={value => setCaseFilters(filters => ({ ...filters, matterType: value }))}
+                filterPlaceholder="Type contains..."
+                style={{ ...tableStyles.headerCell, ...tableStyles.matterTypeCell }}
               />}
               {columnVisible('internal_counsel') && <DataTableHeader
                 label={internalCounselLabel}

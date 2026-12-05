@@ -125,24 +125,45 @@ def hold_id_for_membership(membership: models.HoldCustodian | None) -> int | Non
         return None
 
 
+def custodian_ntp_summary(db: Session, custodian_id: int) -> dict:
+    memberships = db.query(models.HoldCustodian).filter(models.HoldCustodian.custodian_id == custodian_id).all()
+    if not memberships:
+        return {}
+    # Active obligations take precedence over historical, closed/released holds.
+    memberships = [item for item in memberships if item.hold and item.hold.status == "active"] or memberships
+    statuses = {str(item.ntp_status or "not sent").strip().lower() for item in memberships}
+    if "not sent" in statuses:
+        status = "not sent"
+    elif "sent" in statuses:
+        status = "sent"
+    elif "acknowledged" in statuses and statuses <= {"acknowledged", "silent", "na"}:
+        status = "acknowledged"
+    elif statuses <= {"silent", "na"}:
+        status = "silent"
+    else:
+        status = "not sent"
+    sent_values = [item.ntp_sent_at for item in memberships if item.ntp_sent_at is not None]
+    acknowledged_values = [item.ntp_acknowledged_at for item in memberships if item.ntp_acknowledged_at is not None]
+    def latest(values):
+        # SQLite and legacy records may contain naive UTC timestamps.
+        return max((value if value.tzinfo else value.replace(tzinfo=timezone.utc) for value in values), default=None)
+
+    return {
+        "ntp_status": status,
+        "ntp_sent_at": latest(sent_values),
+        "ntp_acknowledged_at": latest(acknowledged_values) if status == "acknowledged" else None,
+    }
+
+
 def _refresh_legacy_ntp(db: Session, custodian_id: int) -> None:
     custodian = db.get(models.Custodian, custodian_id)
     if custodian is None:
         return
-    memberships = db.query(models.HoldCustodian).filter(models.HoldCustodian.custodian_id == custodian_id).all()
-    statuses = {str(item.ntp_status or "not sent").strip().lower() for item in memberships}
-    if "acknowledged" in statuses:
-        custodian.ntp_status = "acknowledged"
-    elif "sent" in statuses:
-        custodian.ntp_status = "sent"
-    elif "not sent" in statuses or not statuses:
-        custodian.ntp_status = "not sent"
-    else:
-        custodian.ntp_status = "silent"
-    sent_values = [item.ntp_sent_at for item in memberships if item.ntp_sent_at is not None]
-    acknowledged_values = [item.ntp_acknowledged_at for item in memberships if item.ntp_acknowledged_at is not None]
-    custodian.ntp_sent_at = max(sent_values) if sent_values else None
-    custodian.ntp_acknowledged_at = max(acknowledged_values) if acknowledged_values else None
+    summary = custodian_ntp_summary(db, custodian_id) or {
+        "ntp_status": "not sent", "ntp_sent_at": None, "ntp_acknowledged_at": None,
+    }
+    for key, value in summary.items():
+        setattr(custodian, key, value)
     db.add(custodian)
 
 

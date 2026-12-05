@@ -5,7 +5,7 @@ from typing import Any
 
 
 _DEFAULT_PRESERVATION_SOURCES: list[dict[str, Any]] = [
-    {"key": "email", "label": "Email (O365/Google)", "enabled": True, "built_in": True},
+    {"key": "email", "label": "Email", "enabled": True, "built_in": True},
     {"key": "onedrive", "label": "OneDrive", "enabled": True, "built_in": True},
     {"key": "gdrive", "label": "Google Drive", "enabled": False, "built_in": True},
     {"key": "box", "label": "Box", "enabled": True, "built_in": True},

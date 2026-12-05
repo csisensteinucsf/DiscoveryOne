@@ -56,7 +56,7 @@ export default function NtpReminderModals({
           )}
         >
           {ntpRemindersLoading ? (
-            <p style={{ color: '#6b7280', margin: 0 }}>Loading reminders...</p>
+            <p style={{ color: 'var(--muted, #6b7280)', margin: 0 }}>Loading reminders...</p>
           ) : reminderGroups.length ? (
             <div style={{ display: 'grid', gap: 12, maxHeight: '70vh', overflowY: 'auto', paddingRight: 4 }}>
               {reminderGroups.map(group => {
@@ -72,9 +72,9 @@ export default function NtpReminderModals({
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                       <div>
-                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{custodianLabel}</div>
+                        <div style={{ fontWeight: 600, color: 'var(--text, #0f172a)' }}>{custodianLabel}</div>
                         {custodianEmail && custodianEmail !== custodianLabel && (
-                          <div style={{ fontSize: 12, color: '#6b7280' }}>{custodianEmail}</div>
+                          <div style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>{custodianEmail}</div>
                         )}
                       </div>
                       {canEditReminders ? (
@@ -99,12 +99,12 @@ export default function NtpReminderModals({
                             {turningOn ? 'Turning on?' : 'Turn reminders on'}
                           </button>
                         ) : (
-                          <span style={{ fontSize: 12, color: '#94a3b8' }}>
+                          <span style={{ fontSize: 12, color: 'var(--muted, #94a3b8)' }}>
                             {acknowledged ? 'Acknowledged' : (hasCancelled ? 'Reminders cancelled' : 'No active reminders')}
                           </span>
                         ))
                       ) : (
-                        <span style={{ fontSize: 12, color: '#94a3b8' }}>
+                        <span style={{ fontSize: 12, color: 'var(--muted, #94a3b8)' }}>
                           {group.activeReminders.length ? 'Read only' : 'No active reminders'}
                         </span>
                       )}
@@ -142,7 +142,7 @@ export default function NtpReminderModals({
               })}
             </div>
           ) : (
-            <p style={{ color: '#6b7280', margin: 0 }}>No reminder schedules found for this matter.</p>
+            <p style={{ color: 'var(--muted, #6b7280)', margin: 0 }}>No reminder schedules found for this matter.</p>
           )}
         </Modal>
       )}
@@ -165,12 +165,12 @@ export default function NtpReminderModals({
         >
           <div style={{ display: 'grid', gap: 12 }}>
             {reminderEditor.reminders.length > 1 && (
-              <div style={{ fontSize: 12, color: '#6b7280' }}>
+              <div style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>
                 Multiple active reminders found; updates apply to all of them.
               </div>
             )}
             {reminderTemplateNames.length > 0 && (
-              <div style={{ fontSize: 12, color: '#475467' }}>
+              <div style={{ fontSize: 12, color: 'var(--muted, #475467)' }}>
                 Template: {reminderTemplateNames.join(', ')}
               </div>
             )}
@@ -219,7 +219,7 @@ export default function NtpReminderModals({
               </label>
             </div>
             {editorPrimaryReminder ? (
-              <div style={{ fontSize: 12, color: '#6b7280' }}>
+              <div style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>
                 <div>Next send: {formatDateTime(editorPrimaryReminder.next_send_at) || 'TBD'}</div>
                 <div>Ends: {formatDateTime(editorPrimaryReminder.stop_after) || 'TBD'}</div>
                 <div>Already sent: {Number(editorPrimaryReminder.send_count || 0)}</div>

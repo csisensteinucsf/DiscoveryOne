@@ -61,13 +61,13 @@ export default function NtpHistoryModal({
           )}
         >
           {ntpHistory.loading ? (
-            <p style={{ color: '#6b7280', margin: 0 }}>Loading previous NTP activity...</p>
+            <p style={{ color: 'var(--muted, #6b7280)', margin: 0 }}>Loading previous NTP activity...</p>
           ) : ntpHistory.error ? (
-            <p style={{ color: '#b91c1c', margin: 0 }}>{ntpHistory.error}</p>
+            <p style={{ color: 'var(--badge-danger-fg, #b91c1c)', margin: 0 }}>{ntpHistory.error}</p>
           ) : (
             <div style={{ display: 'grid', gap: 12, maxHeight: '76vh', overflowY: 'auto', paddingRight: 4 }}>
               <div style={ntpSectionCardStyle}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', marginBottom: 8 }}>Custodian NTP summary</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text, #0f172a)', marginBottom: 8 }}>Custodian NTP summary</div>
                 {ntpHistoryCustodianRows.length ? (
                   <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
@@ -76,7 +76,7 @@ export default function NtpHistoryModal({
                           <th style={{ textAlign: 'left', padding: 6 }}>Custodian</th>
                           <th style={{ textAlign: 'left', padding: 6 }}>Template(s)</th>
                           <th style={{ textAlign: 'left', padding: 6 }}>Sent</th>
-                          <th style={{ textAlign: 'left', padding: 6 }}>ACK</th>
+                          <th style={{ textAlign: 'left', padding: 6 }}>Acknowledged</th>
                           <th style={{ textAlign: 'left', padding: 6 }}>Reminder status</th>
                           <th style={{ textAlign: 'left', padding: 6 }}>Next reminder</th>
                           <th style={{ textAlign: 'left', padding: 6 }}>Last reminder sent</th>
@@ -86,8 +86,8 @@ export default function NtpHistoryModal({
                         {ntpHistoryCustodianRows.map(row => (
                           <tr key={`ntp-history-custodian-${row.id}`}>
                             <td style={{ padding: 6 }}>
-                              <div style={{ fontWeight: 600, color: '#0f172a' }}>{formatNameRaw(row.name || '') || row.email || '-'}</div>
-                              <div style={{ color: '#64748b' }}>{row.email || '-'}</div>
+                              <div style={{ fontWeight: 600, color: 'var(--text, #0f172a)' }}>{formatNameRaw(row.name || '') || row.email || '-'}</div>
+                              <div style={{ color: 'var(--muted, #64748b)' }}>{row.email || '-'}</div>
                             </td>
                             <td style={{ padding: 6 }}>{row.ntp_template_name || '-'}</td>
                             <td style={{ padding: 6 }}>{formatDateTime(row.ntp_sent_at) || '-'}</td>
@@ -101,12 +101,12 @@ export default function NtpHistoryModal({
                     </table>
                   </div>
                 ) : (
-                  <p style={{ color: '#6b7280', margin: 0 }}>No NTP activity found for custodians in this matter.</p>
+                  <p style={{ color: 'var(--muted, #6b7280)', margin: 0 }}>No NTP activity found for custodians in this matter.</p>
                 )}
               </div>
 
               <div style={ntpSectionCardStyle}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', marginBottom: 8 }}>NTP event timeline</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text, #0f172a)', marginBottom: 8 }}>NTP event timeline</div>
                 {ntpHistoryEvents.length ? (
                   <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
@@ -130,7 +130,7 @@ export default function NtpHistoryModal({
                               <td style={{ padding: 6 }}>{event?.event_type || event?.action || '-'}</td>
                               <td style={{ padding: 6 }}>
                                 <div>{formatNameRaw(event?.custodian_name || '') || event?.custodian_email || '-'}</div>
-                                {event?.custodian_email && <div style={{ color: '#64748b' }}>{event.custodian_email}</div>}
+                                {event?.custodian_email && <div style={{ color: 'var(--muted, #64748b)' }}>{event.custodian_email}</div>}
                               </td>
                               <td style={{ padding: 6 }}>{event?.template_name || '-'}</td>
                               <td style={{ padding: 6 }}>{detailBits.length ? detailBits.join(' | ') : '-'}</td>
@@ -141,7 +141,7 @@ export default function NtpHistoryModal({
                     </table>
                   </div>
                 ) : (
-                  <p style={{ color: '#6b7280', margin: 0 }}>No NTP audit events found for this matter.</p>
+                  <p style={{ color: 'var(--muted, #6b7280)', margin: 0 }}>No NTP audit events found for this matter.</p>
                 )}
               </div>
             </div>

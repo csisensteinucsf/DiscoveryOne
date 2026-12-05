@@ -1,3 +1,4 @@
+import CompactStatusButton from '../components/CompactStatusButton.jsx'
 import { Badge } from './caseDetailControls.jsx'
 import DataTableHeader from '../components/DataTableHeader.jsx'
 import { formatNameRaw } from './caseDetailUtils.js'
@@ -12,6 +13,14 @@ import {
   ntpStatusLabel,
   ntpStatusBadgeVariant,
 } from './custodianStatusCatalog.js'
+
+const PRESERVATION_BADGE_OPTIONS = [
+  { value: 'not_started', label: 'Not started' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'active', label: 'Active' },
+  { value: 'failed', label: 'Failed' },
+  { value: 'released', label: 'Released' },
+]
 
 const PRESERVATION_FILTER_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -240,63 +249,12 @@ export default function CaseDetailCustodiansTab({
                           </td>
                           {/* Preservation */}
                           <td style={{ padding: '5px', verticalAlign: 'top' }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, max-content)', gap: 2 }}>
+                            <div className="custodian-preservation-statuses">
                               {holdMetaForView.map(({ key, label }) => {
                                 const state = holdState(c, key)
-                                const symbol = state.failed ? 'X' : (state.pending ? 'P' : (state.active ? '\u2713' : (state.released ? 'R' : '')))
-                                const title = state.failed ? 'requested but could not be completed' : (state.pending ? 'pending' : (state.active ? 'completed' : (state.released ? 'released' : 'off')))
-                                const boxStyle = state.failed
-                                  ? { background:'#fee2e2', color:'#b91c1c', borderColor:'#fca5a5' }
-                                  : state.pending
-                                    ? { background:'#fef9c3', color:'#92400e', borderColor:'#facc15' }
-                                    : state.active
-                                      ? { background:'#dcfce7', color:'#166534', borderColor:'#86efac' }
-                                      : state.released
-                                        ? { background:'#ede9fe', color:'#6d28d9', borderColor:'#c4b5fd' }
-                                        : { background:'var(--card,#0f172a)', color:'var(--text,#e5e7eb)', borderColor:'var(--border,#E5E7EB)' }
-                                return (
-                                  <button
-                                    key={key}
-                                    type="button"
-                                    disabled
-                                    aria-pressed={state.active || state.pending || state.failed || state.released}
-                                    aria-label={`${label} preservation ${title}`}
-                                    style={{
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      gap: 6,
-                                      background: 'var(--card,#0f172a)',
-                                      border: '1px solid var(--border,#E5E7EB)',
-                                      padding: '2px 6px',
-                                      borderRadius: 8,
-                                      boxShadow:'inset 0 1px 0 rgba(255,255,255,0.04)',
-                                      cursor: 'default'
-                                    }}
-                                  >
-                                    <span
-                                      role="presentation"
-                                      title={state.failed ? 'requested but could not be completed' : (state.pending ? 'pending' : (state.released ? 'released' : undefined))}
-                                      style={{
-                                        width: 16,
-                                        height: 16,
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        borderRadius: 4,
-                                        border: `1px solid ${boxStyle.borderColor}`,
-                                        background: boxStyle.background,
-                                        color: boxStyle.color,
-                                        fontSize: 11,
-                                        fontWeight: 700,
-                                        lineHeight: 1,
-                                        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)',
-                                      }}
-                                    >
-                                      {symbol}
-                                    </span>
-                                    <span style={{ fontSize: 11, color: 'var(--text,#e5e7eb)' }}>{label}</span>
-                                  </button>
-                                )
+                                const value = state.failed ? 'failed' : state.pending ? 'pending' : state.active ? 'active' : state.released ? 'released' : 'not_started'
+                                return <CompactStatusButton key={key} value={value} options={PRESERVATION_BADGE_OPTIONS}
+                                  label={label + ' preservation'} prefix={label} readOnly />
                               })}
                             </div>
                           </td>
@@ -317,7 +275,7 @@ export default function CaseDetailCustodiansTab({
                               )}
                               {c.ntp_acknowledged_at && String(c.ntp_status || '').toLowerCase() === 'acknowledged' && (
                                 <div style={{ fontSize: 11, color: 'var(--muted,#6b7280)', marginTop: 2 }}>
-                                  ACK: {formatDateTime(c.ntp_acknowledged_at)}
+                                  Acknowledged: {formatDateTime(c.ntp_acknowledged_at)}
                                 </div>
                               )}
                               {c.ntp_template_name && ['sent', 'acknowledged'].includes(String(c.ntp_status || '').toLowerCase()) && (
@@ -349,7 +307,7 @@ export default function CaseDetailCustodiansTab({
                                     : <Badge variant="success" onClick={() => onBadgeClick("HOLD")}>PRESERVATION</Badge>
                                 ) : null}
                                 {ntpHalf ? <Badge variant="warn" half onClick={() => onBadgeClick("NTP")}>NTP</Badge> : null}
-                                {ntpFull ? <Badge variant="success" onClick={() => onBadgeClick("NTP")}>NTP ACK</Badge> : null}
+                                {ntpFull ? <Badge variant="success" onClick={() => onBadgeClick("NTP")}>NTP Acknowledged</Badge> : null}
                                 {consentHalf ? <Badge variant="warn" half onClick={() => onBadgeClick("CONSENT")}>CONSENT</Badge> : null}
                                 {consentFull ? <Badge variant="success" onClick={() => onBadgeClick("CONSENT")}>CONSENT</Badge> : null}
                                 {pSearch.total > 0 && (

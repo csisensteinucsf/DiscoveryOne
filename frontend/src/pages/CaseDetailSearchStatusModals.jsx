@@ -33,17 +33,17 @@ export default function CaseDetailSearchStatusModals({
               {searchExportModal.busy ? <InlineSpinner size={18} color="#0284c7" /> : <span style={{ fontSize: 18 }}>{searchExportModal.error ? '!' : 'OK'}</span>}
               <div style={{ fontWeight: 600 }}>{searchExportModal.searchName || 'Search'}</div>
             </div>
-            <div style={{ fontSize: 13, color: '#475467' }}>{searchExportModal.message || 'Preparing push request...'}</div>
+            <div style={{ fontSize: 13, color: 'var(--muted, #475467)' }}>{searchExportModal.message || 'Preparing push request...'}</div>
             {searchExportModal.busy && (
               <div className="btn-pulse" style={{ height: 8, borderRadius: 999, border: '1px solid #bfdbfe', backgroundColor: '#dbeafe' }} />
             )}
             {searchExportModal.error ? (
-              <div style={{ fontSize: 13, color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '8px 10px' }}>
+              <div style={{ fontSize: 13, color: 'var(--badge-danger-fg, #b91c1c)', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '8px 10px' }}>
                 {searchExportModal.error}
               </div>
             ) : null}
             {!searchExportModal.busy && !searchExportModal.error && searchExportModal.result && (
-              <div style={{ fontSize: 12, color: '#334155', display: 'grid', gap: 4 }}>
+              <div style={{ fontSize: 12, color: 'var(--text, #334155)', display: 'grid', gap: 4 }}>
                 <div><strong>{searchExportProviderName} Matter ID:</strong> {searchExportModal.result.provider_case_id || searchExportModal.result.purview_case_id || '-'}</div>
                 <div><strong>{searchExportProviderName} Search ID:</strong> {searchExportModal.result.provider_search_id || searchExportModal.result.purview_search_id || '-'}</div>
               </div>
@@ -95,11 +95,11 @@ export default function CaseDetailSearchStatusModals({
             </div>
           )}
         >
-          <p style={{ color: '#475467' }}>
+          <p style={{ color: 'var(--muted, #475467)' }}>
             Consent not received from some custodians for <strong>{blockedConsent.searchName}</strong>.
             Collect consent from everyone assigned to this search, mark consent as Implied with a reason, or upload an AWOC consent document before marking {blockedConsent.field} as performed.
           </p>
-          <ul style={{ margin: 0, paddingLeft: 18, color: '#1f2937' }}>
+          <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--text, #1f2937)' }}>
             {blockedConsent.custodians.map(person => (
               <li key={person.id} style={{ marginBottom: 4 }}>
                 <strong>{person.name || person.email || 'Unnamed custodian'}</strong>

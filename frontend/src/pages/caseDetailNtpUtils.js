@@ -93,3 +93,10 @@ export function pickNextNtpReminder(reminders = []) {
     return currentTime < bestTime ? current : best
   }, null)
 }
+
+
+// An unavailable assigned template requires an explicit replacement selection.
+export function defaultNtpTemplateId(templates, hold) {
+  if (hold?.ntp_template_name) return templates.find(t => t.name === hold.ntp_template_name)?.id || null
+  return templates.find(t => t.is_default)?.id || templates[0]?.id || null
+}

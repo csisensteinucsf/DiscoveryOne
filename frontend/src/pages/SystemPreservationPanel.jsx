@@ -1,3 +1,5 @@
+import { useRef, useState } from 'react'
+import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { BUILT_IN_PRESERVATION, CASE_NAMING_OPTIONS } from './systemUtils.js'
 
 export function SystemPreservationPanel({
@@ -5,14 +7,37 @@ export function SystemPreservationPanel({
   adminOnlyCard,
   titleStyle,
   preservationSourcePayload,
+  preservationSources,
+  configurationReady,
   customPreservationInput,
   setCustomPreservationInput,
   customPreservationSources,
-  togglePreservationSource,
   savePreservationSources,
   preservationSaving,
   preservationStatus,
 }) {
+  const confirm = useConfirm()
+  const pending = useRef(false)
+  const [confirming, setConfirming] = useState(false)
+  const [failedPayload, setFailedPayload] = useState(null)
+  const disabled = !configurationReady || preservationSaving || confirming
+  const commit = async next => {
+    if (pending.current || !configurationReady) return
+    pending.current = true
+    setConfirming(true)
+    try {
+      const removed = preservationSources.filter(source => source.enabled && !next.some(item => item.key === source.key && item.enabled))
+      if (removed.length && !await confirm({ title: 'Disable preservation sources?', description: 'These sources will no longer be offered in preservation settings: ' + removed.map(item => item.label).join(', ') + '. Existing hold records are retained.', confirmLabel: 'Continue' })) {
+        setCustomPreservationInput(preservationSources.filter(item => !item.built_in).map(item => item.label || item.key).join('\n'))
+        return
+      }
+      setFailedPayload(await savePreservationSources(next) ? null : next)
+    } finally { pending.current = false; setConfirming(false) }
+  }
+  const saveCustom = () => {
+    const signature = items => JSON.stringify(items.map(item => [item.key, item.label, !!item.enabled]))
+    if (signature(preservationSourcePayload) !== signature(preservationSources)) void commit(preservationSourcePayload)
+  }
   if (!isSysAdmin) {
     return adminOnlyCard('Only system administrators can configure preservation sources.')
   }
@@ -26,7 +51,7 @@ export function SystemPreservationPanel({
           const item = preservationSourcePayload.find(source => source.key === key)
           return (
             <label key={key}  className="system-toggle-field">
-              <input type="checkbox" checked={!!item?.enabled} onChange={() => togglePreservationSource(key)} />
+              <input type="checkbox" checked={!!item?.enabled} disabled={disabled} onChange={() => commit(preservationSourcePayload.map(source => source.key === key ? { ...source, enabled: !source.enabled } : source))} />
               {label}
             </label>
           )
@@ -38,7 +63,9 @@ export function SystemPreservationPanel({
           className="input"
           rows={4}
           value={customPreservationInput}
-          onChange={e => setCustomPreservationInput(e.target.value)}
+          onChange={e => { setFailedPayload(null); setCustomPreservationInput(e.target.value) }}
+          onBlur={saveCustom}
+          disabled={disabled}
           placeholder=""
 
         />
@@ -50,9 +77,8 @@ export function SystemPreservationPanel({
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 18, flexWrap: 'wrap' }}>
-        <button className="btn secondary" onClick={savePreservationSources} disabled={preservationSaving}>
-          {preservationSaving ? 'Saving' : 'Save Preservation Sources'}
-        </button>
+        <span role="status" className="muted">{preservationSaving ? 'Saving...' : !preservationStatus ? 'Changes save automatically' : ''}</span>
+        {preservationStatus && !preservationStatus.endsWith('saved.') && <button type="button" className="btn secondary compact" disabled={disabled} onClick={() => commit(failedPayload || preservationSourcePayload)}>Retry</button>}
         {preservationStatus && (
           <span style={{ color: preservationStatus.toLowerCase().includes('unable') ? '#b91c1c' : 'var(--muted,#6b7280)' }}>
             {preservationStatus}
@@ -67,8 +93,8 @@ export function SystemCaseNamingPanel({
   isSysAdmin,
   adminOnlyCard,
   titleStyle,
+  configurationReady,
   caseNamingMode,
-  setCaseNamingMode,
   saveCaseNaming,
   caseNamingSaving,
   caseNamingStatus,
@@ -88,6 +114,14 @@ export function SystemCaseNamingPanel({
   caseRequestSaving,
   caseRequestStatus,
 }) {
+  const slaOriginal = useRef('')
+  const saveSlaOnBlur = event => {
+    if (event.currentTarget.value !== slaOriginal.current && event.currentTarget.value && event.currentTarget.checkValidity()) void saveCaseStatusSettings()
+    else if (!event.currentTarget.value || !event.currentTarget.checkValidity()) {
+      event.currentTarget.reportValidity()
+      void saveCaseStatusSettings()
+    }
+  }
   if (!isSysAdmin) {
     return adminOnlyCard('Only system administrators can configure case naming.')
   }
@@ -106,7 +140,8 @@ export function SystemCaseNamingPanel({
               type="radio"
               name="case_naming_mode"
               checked={caseNamingMode === mode}
-              onChange={() => setCaseNamingMode(mode)}
+              onChange={() => saveCaseNaming(mode)}
+              disabled={!configurationReady || caseNamingSaving}
               style={{ marginTop: 3 }}
             />
             <span>
@@ -119,9 +154,7 @@ export function SystemCaseNamingPanel({
         ))}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 18, flexWrap: 'wrap' }}>
-        <button className="btn secondary" onClick={saveCaseNaming} disabled={caseNamingSaving}>
-          {caseNamingSaving ? 'Saving' : 'Save Case Naming'}
-        </button>
+        <span role="status" className="muted">{caseNamingSaving ? 'Saving...' : !caseNamingStatus ? 'Changes save automatically' : ''}</span>
         {caseNamingStatus && (
           <span style={{ color: caseNamingStatus.toLowerCase().includes('unable') ? '#b91c1c' : 'var(--muted,#6b7280)' }}>
             {caseNamingStatus}
@@ -130,11 +163,11 @@ export function SystemCaseNamingPanel({
       </div>
 
       <div style={{ borderTop: '1px solid var(--border,#d1d5db)', marginTop: 22, paddingTop: 18 }}>
-        <div style={titleStyle}>Case Status SLA Thresholds</div>
+        <div style={titleStyle}>Matter Status SLA Thresholds</div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
           <label  className="system-field" title="Number of days after an NTP is sent before an unacknowledged custodian is marked overdue on the matter SLA tab.">
-            NTP acknowledgement days
+            NTP acknowledgment days
             <input
               className="input"
               type="number"
@@ -143,6 +176,8 @@ export function SystemCaseNamingPanel({
               step="1"
               value={caseStatusSettings?.ntp_ack_days ?? 7}
               onChange={e => updateCaseStatusSetting('ntp_ack_days', e.target.value)}
+              onFocus={e => { slaOriginal.current = e.currentTarget.value }}
+              onBlur={saveSlaOnBlur} required disabled={!configurationReady || caseStatusSaving}
 
             />
 
@@ -157,15 +192,16 @@ export function SystemCaseNamingPanel({
               step="1"
               value={caseStatusSettings?.consent_received_days ?? 7}
               onChange={e => updateCaseStatusSetting('consent_received_days', e.target.value)}
+              onFocus={e => { slaOriginal.current = e.currentTarget.value }}
+              onBlur={saveSlaOnBlur} required disabled={!configurationReady || caseStatusSaving}
 
             />
 
           </label>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 18, flexWrap: 'wrap' }}>
-          <button className="btn secondary" onClick={saveCaseStatusSettings} disabled={caseStatusSaving}>
-            {caseStatusSaving ? 'Saving' : 'Save Case Status SLA Settings'}
-          </button>
+          <span role="status" className="muted">{caseStatusSaving ? 'Saving...' : !caseStatusStatus ? 'Changes save automatically' : ''}</span>
+          {caseStatusStatus && !caseStatusStatus.endsWith('saved.') && <button type="button" className="btn secondary compact" onClick={saveCaseStatusSettings} disabled={caseStatusSaving}>Retry</button>}
           {caseStatusStatus && (
             <span style={{ color: caseStatusStatus.toLowerCase().includes('unable') ? '#b91c1c' : 'var(--muted,#6b7280)' }}>
               {caseStatusStatus}
@@ -175,7 +211,7 @@ export function SystemCaseNamingPanel({
       </div>
 
       <div style={{ borderTop: '1px solid var(--border,#d1d5db)', marginTop: 22, paddingTop: 18 }}>
-        <div style={titleStyle}>Case Request Policy</div>
+        <div style={titleStyle}>Matter Request Policy</div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
           <label  className="system-toggle-field">
@@ -249,7 +285,7 @@ export function SystemCaseNamingPanel({
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 18, flexWrap: 'wrap' }}>
           <button className="btn secondary" onClick={saveCaseRequestSettings} disabled={caseRequestSaving}>
-            {caseRequestSaving ? 'Saving' : 'Save Case Request Policy'}
+            {caseRequestSaving ? 'Saving' : 'Save Matter Request Policy'}
           </button>
           {caseRequestStatus && (
             <span style={{ color: caseRequestStatus.toLowerCase().includes('unable') ? '#b91c1c' : 'var(--muted,#6b7280)' }}>
@@ -260,7 +296,7 @@ export function SystemCaseNamingPanel({
       </div>
 
       <div style={{ borderTop: '1px solid var(--border,#d1d5db)', marginTop: 22, paddingTop: 18 }}>
-        <div style={titleStyle}>Case Status Notifications</div>
+        <div style={titleStyle}>Matter Status Notifications</div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
           <label  className="system-field" title="Number of days after case creation, and between later notifications, before DiscoveryOne asks the requestor for a matter status update.">

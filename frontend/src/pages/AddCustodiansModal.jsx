@@ -211,23 +211,23 @@ export function AddCustodiansModal({
       <div style={{ display: 'flex', gap: 10, marginBottom: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         {personLookupEnabled ? (
           <>
-            <span style={{ fontSize: 12, color: '#6b7280' }}>
+            <span style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>
               Person lookup runs only when you click Lookup Person. Enter a full name, email address, or {employeeIdLabel}, then select the correct match or override it before adding.
             </span>
             <Button variant="subtle" onClick={runLookup} disabled={!hasAtLeastOneName || lookupBusy || saving}>
               {lookupBusy ? 'Looking up...' : 'Lookup Person'}
             </Button>
-            {lookupHasRun && !lookupBusy ? <span style={{ fontSize: 12, color: '#6b7280' }}>Lookup complete. Edit a row and click again to refresh.</span> : null}
+            {lookupHasRun && !lookupBusy ? <span style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>Lookup complete. Edit a row and click again to refresh.</span> : null}
           </>
         ) : (
-          <span style={{ fontSize: 12, color: '#6b7280' }}>
+          <span style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>
             Person lookup is not enabled. Enter each custodian's name and email address.
           </span>
         )}
-        {saving ? <span style={{ fontSize: 12, color: '#6b7280' }}>Adding...</span> : null}
+        {saving ? <span style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>Adding...</span> : null}
       </div>
       {!validation.ok && (
-        <div style={{ marginBottom: 10, fontSize: 12, color: '#b91c1c' }}>
+        <div style={{ marginBottom: 10, fontSize: 12, color: 'var(--badge-danger-fg, #b91c1c)' }}>
           {validation.issues[0]}
         </div>
       )}
@@ -243,15 +243,15 @@ export function AddCustodiansModal({
               {rows.length > 1 && (<Button variant="ghost" onClick={() => removeRow(i)} title="Remove this row" disabled={saving}>Remove</Button>)}
             </div>
             {personLookupEnabled && lookupResults[i] && (
-              <div style={{ gridColumn: '1 / span 2', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 10 }}>
+              <div style={{ gridColumn: '1 / span 2', background: 'var(--row-hover, #f8fafc)', border: '1px solid var(--border, #e2e8f0)', borderRadius: 8, padding: 10 }}>
                 {lookupResults[i].error ? (
-                  <div style={{ fontSize: 12, color: '#b45309', marginBottom: 8 }}>
+                  <div style={{ fontSize: 12, color: 'var(--badge-warn-fg, #b45309)', marginBottom: 8 }}>
                     Lookup note: {lookupResults[i].error}
                   </div>
                 ) : null}
                 {Array.isArray(lookupResults[i].matches) && lookupResults[i].matches.length > 0 ? (
                   <>
-                    <div style={{ fontSize: 12, color: '#475467', marginBottom: 6 }}>Select the correct person:</div>
+                    <div style={{ fontSize: 12, color: 'var(--muted, #475467)', marginBottom: 6 }}>Select the correct person:</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {lookupResults[i].matches.map((m, idx) => {
                         const selected = !lookupResults[i].override && lookupResults[i].selection === idx
@@ -262,7 +262,7 @@ export function AddCustodiansModal({
                             <input type="radio" name={`match-${i}`} checked={selected} disabled={saving} onChange={() => { setLookupResults(prev => ({ ...prev, [i]: { ...(prev[i] || {}), selection: idx, override: false } })); applyMatchToRow(i, m) }} />
                             <div>
                               <div style={{ fontWeight: 600 }}>{lookupPersonName(m)}{lookupPersonId(m) ? ' (' + lookupPersonId(m) + ')' : ''}</div>
-                              <div style={{ fontSize: 12, color: '#475467' }}>
+                              <div style={{ fontSize: 12, color: 'var(--muted, #475467)' }}>
                                 {m.department_name ? `Dept: ${m.department_name}` : 'Dept: -'}
                                 {end ? <> | End: <span style={{ color: employmentEndDateColor({ employment_end_date: end }), fontWeight: 700 }}>{end}</span></> : ''}
                                 {m.email ? ` | Email: ${m.email}` : ''}
@@ -277,7 +277,7 @@ export function AddCustodiansModal({
                         )
                       })}
                     </div>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, color: '#475467' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, color: 'var(--muted, #475467)' }}>
                       <input
                         type="checkbox"
                         checked={!!lookupResults[i].override}
@@ -295,8 +295,8 @@ export function AddCustodiansModal({
                   </>
                 ) : (
                   <div style={{ display: 'grid', gap: 8 }}>
-                    <div style={{ fontSize: 12, color: '#9ca3af' }}>No matches found for this lookup.</div>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#475467' }}>
+                    <div style={{ fontSize: 12, color: 'var(--muted, #9ca3af)' }}>No matches found for this lookup.</div>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--muted, #475467)' }}>
                       <input
                         type="checkbox"
                         checked={!!lookupResults[i].override}
@@ -318,7 +318,7 @@ export function AddCustodiansModal({
           </Fragment>
         ))}
       </div>
-      <div style={{ marginTop: 10, fontSize: 12, color: '#6b7280' }}>
+      <div style={{ marginTop: 10, fontSize: 12, color: 'var(--muted, #6b7280)' }}>
         Tip: Press <kbd>Enter</kbd> to add a new row from the last {personLookupEnabled ? 'lookup' : 'name'} field.
       </div>
     </Modal>

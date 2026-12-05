@@ -18,7 +18,7 @@ export default function SystemInstitutionPanel({
     <div className="card system-settings-panel" style={{ marginBottom: 16 }}>
       <div style={titleStyle}>Institution Policy</div>
 
-      <div className="form-grid">
+      <div className="form-grid" style={{ alignItems: 'start' }}>
         <label className="system-field" title="The full institution or system name used in organization-facing labels and policy language.">
           Organization Name
           <input className="input" value={institutionSettings.org_name || ''} onChange={event => updateInstitutionSetting('org_name', event.target.value)} placeholder="example: University of California" />

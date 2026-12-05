@@ -9,9 +9,9 @@ export const REQUESTOR_HELP_SECTIONS = [
     ],
     steps: [
       'Use the table of contents first, then keep this page open in a second tab while you work through an unfamiliar flow.',
-      'If you are completely new, read sections in this order: Access and login, Matters page, Requests page, New matter request, and Case detail.',
+      'If you are completely new, read sections in this order: Access and login, Matters page, Requests page, New matter request, and Matter detail.',
       'If you already submitted a request, jump straight to Requests page and the request-type section that matches your task.',
-      'If you are working inside a matter, read Case detail before making assumptions based on status chips.',
+      'If you are working inside a matter, read Matter detail before making assumptions based on status chips.',
       'Treat Pending status values as in-progress snapshots. Some external hold/search/ticket systems update asynchronously.',
     ],
     tips: [
@@ -45,16 +45,16 @@ export const REQUESTOR_HELP_SECTIONS = [
     id: 'cases',
     title: 'Matters Page (Requestor Navigation)',
     paragraphs: [
-      'Cases is your index of matters you can see. It contains Active Matters and Inactive Matters in separate tables.',
-      'Requestor accounts are read-only here for matter records. Use this page to locate and open cases, not to edit matter metadata.',
+      'Matters is your index of matters you can see. It contains Active Matters and Inactive Matters in separate tables.',
+      'Requestor accounts are read-only here for matter records. Use this page to locate and open matters, not to edit matter metadata.',
     ],
     steps: [
-      'Select Cases from the left sidebar.',
+      'Select Matters from the left sidebar.',
       'Use Show Filters to reveal filter inputs at the top of each table.',
       'Filter by Name for broad lookup across both internal and legal naming patterns.',
       'Use Filter Legal Name for legal naming only when legal naming is consistently maintained.',
       'Use Filter Analyst to narrow to a specific analyst owner when you are coordinating on a handoff.',
-      'Use Filter Requestor to find cases assigned to your requestor identity or related requestor set.',
+      'Use Filter Requestor to find matters assigned to your requestor identity or related requestor set.',
       'Use year and letter expand/collapse controls to reduce visual noise before drilling into a matter.',
       'Click a matter row action to open Matter Detail.',
       'For new work, use the yellow requestor helper card button Open Matter Intake to jump to Requests.',
@@ -70,7 +70,7 @@ export const REQUESTOR_HELP_SECTIONS = [
     title: 'Matter Detail (Requestor Deep Walkthrough)',
     paragraphs: [
       'Matter Detail is the most important requestor screen. You validate scope, monitor status, and initiate requestor-allowed workflows from here.',
-      'Requestor mode is mostly read-only for direct case edits, but requestor-specific actions are available, including NTP send flow and closure requests.',
+      'Requestor mode is mostly read-only for direct matter edits, but requestor-specific actions are available, including NTP send flow and closure requests.',
     ],
     steps: [
       'Open a matter from Matters.',
@@ -82,7 +82,7 @@ export const REQUESTOR_HELP_SECTIONS = [
       'Use Searches tab to review search names, assigned custodians, and Search/Export/Delivery states. Requestor sees read-only search controls.',
       'Use Tickets tab to review ticket mapping. Requestor view hides sensitive ticket identifiers and blocks direct ticket edits.',
       'Use Consent tab to review consent artifacts and proof status; requestor does not directly manage analyst-only consent operations.',
-      'Use SLA tab to quickly see overdue acknowledgement or consent timelines.',
+      'Use SLA tab to quickly see overdue acknowledgment or consent timelines.',
       'Use Notes tab for requestor-visible notes history and communication trail.',
       'When statuses look stale, refresh once and wait briefly for asynchronous upstream updates before escalating.',
     ],
@@ -102,7 +102,7 @@ export const REQUESTOR_HELP_SECTIONS = [
       'Open Requests.',
       'Use New Matter Request to start a net-new intake.',
       'Review Pending first to monitor work still awaiting analyst review.',
-      'Open each card and read every section: case context, custodians, preservation, searches, attachments, and decline reason if present.',
+      'Open each card and read every section: matter context, custodians, preservation, searches, attachments, and decline reason if present.',
       'For Declined cards, copy valid data into a new request and correct only the rejected components.',
       'Use Approved cards for verification of what was accepted and executed.',
       'Download any attached custodian list or consent file from the card when auditing submitted inputs.',
@@ -158,7 +158,7 @@ export const REQUESTOR_HELP_SECTIONS = [
       'Select preservation changes per custodian. Do not assume prior preservation state without checking current status.',
       'If NTP/consent indicators are part of update context, set them deliberately and include proof artifacts when relevant.',
       'Validate final roster and submit.',
-      'Track the new card under Pending, then verify actual case changes after approval.',
+      'Track the new card under Pending, then verify actual matter changes after approval.',
     ],
     tips: [
       'Avoid ambiguous notes like add this person. Name exact hold actions requested.',
@@ -173,13 +173,13 @@ export const REQUESTOR_HELP_SECTIONS = [
       'Well-scoped searches reduce turnaround time and reduce rework due to interpretation errors.',
     ],
     steps: [
-      'Open Requests and start Search Request for the correct case.',
+      'Open Requests and start Search Request for the correct matter.',
       'Enter keywords using clear grouping, phrase logic, and exclusions when needed.',
       'Populate senders and recipients when correspondence direction matters.',
       'Set date range to bound data volume and improve relevance.',
       'Add additional instructions describing expected result shape and review intent.',
       'If multiple unrelated questions exist, create separate search entries instead of a single overloaded search.',
-      'Submit and monitor status on request cards and in case search tracking.',
+      'Submit and monitor status on request cards and in matter search tracking.',
     ],
     tips: [
       'Phrase-match requirements should be called out explicitly in notes.',
@@ -220,7 +220,7 @@ export const REQUESTOR_HELP_SECTIONS = [
       'Use Rename and Delete to keep dashboard list clean and purpose-driven.',
       'Click metric values or widgets to open drilldown tables when available.',
       'Use drilldown filter input to narrow result rows quickly.',
-      'Use Open case actions from drilldowns to jump directly into Matter Detail.',
+      'Use Open matter actions from drilldowns to jump directly into Matter Detail.',
       'Save dashboard layout changes after adding/removing/reordering widgets.',
     ],
     tips: [
@@ -242,7 +242,7 @@ export const REQUESTOR_HELP_SECTIONS = [
       'Use Matter Timeline section to load matter-specific event timelines.',
       'Select or type matter name/legal name, then load timeline.',
       'Export timeline CSV when preserving a point-in-time snapshot for external review.',
-      'Open linked cases from report tables to verify context before escalating findings.',
+      'Open linked matters from report tables to verify context before escalating findings.',
     ],
     tips: [
       'Capture the filter/query you used in your own notes so exported data remains reproducible.',
@@ -267,7 +267,7 @@ export const REQUESTOR_HELP_SECTIONS = [
       'When escalating, capture timestamp, username, action, and key detail values from the same row.',
     ],
     tips: [
-      'Logs are best-effort operational evidence. Pair with case/request screens for full context.',
+      'Logs are best-effort operational evidence. Pair with matter/request screens for full context.',
     ],
   },
   {
@@ -301,7 +301,7 @@ export const REQUESTOR_HELP_SECTIONS = [
       'Capture matter name, request ID, and custodian email(s) involved.',
       'Refresh the page and retry once to rule out transient state.',
       'Check Requests and Matter Detail together to distinguish submission failure vs delayed backend processing.',
-      'For visibility issues, confirm role and assigned case/requestor context.',
+      'For visibility issues, confirm role and assigned matter/requestor context.',
       'For login issues, include approximate timestamp and whether you used single sign-on or local account sign-in.',
       'Escalate with a concise timeline of what you clicked and what the system returned.',
     ],
@@ -313,7 +313,7 @@ export const REQUESTOR_HELP_SECTIONS = [
       'Requestor accounts should primarily work in Requests and Matters. Other pages are for monitoring, reporting, and account security.',
     ],
     controls: [
-      'Cases: find and open matter records you can view.',
+      'Matters: find and open matter records you can view.',
       'Requests: submit all intake/update/search/closure actions and track status.',
       'Dashboards: monitor operational metrics and drilldown to matters.',
       'Reports: run/export CSV reports for audits and status checks.',
@@ -323,7 +323,7 @@ export const REQUESTOR_HELP_SECTIONS = [
     ],
     steps: [
       'Use Requests when you need action.',
-      'Use Cases when you need verification.',
+      'Use Matters when you need verification.',
       'Use Dashboards/Reports for trend or portfolio visibility.',
       'Use System for security and account maintenance.',
     ],
@@ -339,7 +339,7 @@ export const REQUESTOR_HELP_SECTIONS = [
       'Searches tab: review search status and criteria; requestor cannot create/edit searches directly here.',
       'Tickets tab: review ticket mapping/status; requestor view is read-only for ticket entry editing.',
       'Consent tab: review consent artifacts/status; requestor cannot run analyst-only consent operations.',
-      'SLA tab: view overdue/on-track indicators for NTP acknowledgement and consent completion.',
+      'SLA tab: view overdue/on-track indicators for NTP acknowledgment and consent completion.',
       'Notes tab: add and read requestor notes; internal analyst notes remain restricted.',
     ],
     steps: [
@@ -389,7 +389,7 @@ export const REQUESTOR_HELP_SECTIONS = [
       'Each request card is a permanent record of what you asked for and how it was handled.',
     ],
     controls: [
-      'Type and case header: confirms request category and target case.',
+      'Type and matter header: confirms request category and target matter.',
       'Status badge: pending, approved, or declined.',
       'Submitted metadata: timestamp and requestor identity.',
       'Payload sections: custodians, holds, search definitions, and attachments.',
@@ -397,10 +397,10 @@ export const REQUESTOR_HELP_SECTIONS = [
       'Download links: uploaded lists and consent proof files where attached.',
     ],
     steps: [
-      'Open the card and confirm request type and case.',
+      'Open the card and confirm request type and matter.',
       'Read status and details completely before acting.',
       'If declined, copy valid info and resubmit corrected request.',
-      'If approved, verify resulting case state in Matter Detail.',
+      'If approved, verify resulting matter state in Matter Detail.',
     ],
   },
   {
@@ -439,10 +439,10 @@ export const TECH_HELP_SECTIONS = [
     title: 'Tech Guide: Start Here',
     paragraphs: [
       'This guide is for tech accounts. Tech role is ticket-focused and scope-limited by group assignment (Box and/or Email).',
-      'Tech navigation is intentionally narrower than requestor workflows: Cases, System, and Help Videos.',
+      'Tech navigation is intentionally narrower than requestor workflows: Matters, System, and Help Videos.',
     ],
     steps: [
-      'Use Cases to find eligible matters and open matter details.',
+      'Use Matters to find eligible matters and open matter details.',
       'Use Matter Detail primarily for Custodians and Tickets tabs, depending on group permissions.',
       'Use System for your own account security settings and limited role-visible tabs.',
       'Use the help button on any page to jump to matching tech instructions.',
@@ -470,7 +470,7 @@ export const TECH_HELP_SECTIONS = [
     id: 'tech-cases',
     title: 'Matters Page (Tech Workflow)',
     paragraphs: [
-      'Tech cases list only shows matters that are visible to your ticket category permissions.',
+      'Tech matters list only shows matters that are visible to your ticket category permissions.',
       'Tech page includes a ticket-only access notice and read-only matter table controls.',
     ],
     steps: [
@@ -509,7 +509,7 @@ export const TECH_HELP_SECTIONS = [
     ],
     tips: [
       'Tech group access comes from System > Ticket Workflows. Each workflow defines which tech group can see and work that category.',
-      'Do not assume access to every case ticket type. Visibility is category-scoped.',
+      'Do not assume access to every matter ticket type. Visibility is category-scoped.',
     ],
   },
   {
@@ -554,7 +554,7 @@ export const TECH_HELP_SECTIONS = [
     ],
     steps: [
       'Confirm role is tech and group is set to Box and/or Email.',
-      'Confirm case actually contains tickets in your allowed categories.',
+      'Confirm matter actually contains tickets in your allowed categories.',
       'Refresh matter detail and re-open the same tab before concluding data is missing.',
       'Capture matter name, category, ticket entry context, and visible error text.',
       'If categories are empty across all matters, escalate as group assignment issue.',
@@ -568,7 +568,7 @@ export const TECH_HELP_SECTIONS = [
       'Tech accounts are intentionally constrained to ticket-focused work. Primary navigation is Matters and System.',
     ],
     controls: [
-      'Cases: locate visible matters with allowed ticket categories.',
+      'Matters: locate visible matters with allowed ticket categories.',
       'System: manage your own account security and preferences.',
       'Help Videos: short reference walkthroughs.',
     ],
@@ -623,7 +623,7 @@ export const TECH_HELP_SECTIONS = [
     ],
     checks: [
       'No valid group means no tech categories visible.',
-      'Case still must contain matching category data to appear in tech scope.',
+      'Matter still must contain matching category data to appear in tech scope.',
     ],
   },
   {

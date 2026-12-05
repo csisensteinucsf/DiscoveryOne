@@ -1,3 +1,4 @@
+import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { useCallback, useState } from 'react'
 import { REMINDER_DURATION_DEFAULT, REMINDER_INTERVAL_DEFAULT, daysFromNow } from './caseDetailUtils.js'
 
@@ -9,6 +10,7 @@ export function useCaseDetailNtpReminderWorkflow({
   pickNextReminder,
   showToast,
 }) {
+  const confirm = useConfirm()
   const [reminderEditor, setReminderEditor] = useState({
     open: false,
     custodian: null,
@@ -100,12 +102,12 @@ export function useCaseDetailNtpReminderWorkflow({
         return next
       })
     }
-  }, [apiBase, caseHoldId, caseId, loadNtpReminders, showToast])
+  }, [apiBase, caseHoldId, caseId, confirm, loadNtpReminders, showToast])
 
   const reactivateEligibleCancelledNtpReminders = useCallback(async (eligibleReminderReactivationCustodianIds) => {
     const ids = Array.isArray(eligibleReminderReactivationCustodianIds) ? eligibleReminderReactivationCustodianIds : []
     if (!caseId || ids.length === 0) return
-    const ok = window.confirm(`Turn NTP reminders back on for ${ids.length} custodian${ids.length === 1 ? '' : 's'} who have not acknowledged the notice?`)
+    const ok = await confirm({ title: 'Reactivate NTP reminders?', description: `Turn reminders back on for ${ids.length} custodian${ids.length === 1 ? '' : 's'} who have not acknowledged the notice?`, confirmLabel: 'Reactivate' })
     if (!ok) return
     setReactivatingNtpRemindersBulk(true)
     try {
@@ -130,7 +132,7 @@ export function useCaseDetailNtpReminderWorkflow({
     } finally {
       setReactivatingNtpRemindersBulk(false)
     }
-  }, [apiBase, caseHoldId, caseId, loadNtpReminders, showToast])
+  }, [apiBase, caseHoldId, caseId, confirm, loadNtpReminders, showToast])
 
   const saveReminderEditor = useCallback(async (activeReminderCustodianIds) => {
     if (!caseId || !reminderEditor.custodian) return

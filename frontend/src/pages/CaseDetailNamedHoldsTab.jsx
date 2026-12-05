@@ -6,6 +6,7 @@ import CompactStatusButton from '../components/CompactStatusButton.jsx'
 import CaseDetailHoldSelector from './CaseDetailHoldSelector.jsx'
 import CaseDetailStatusReasonModal from './CaseDetailStatusReasonModal.jsx'
 import HoldBulkStatusModal from './HoldBulkStatusModal.jsx'
+import { summarizeHoldPreservation, visibleHoldPreservation } from './namedHoldBulkStatus.js'
 import { useCaseDetailNamedHolds } from './useCaseDetailNamedHolds.js'
 import {
   NTP_STATUS_OPTIONS,
@@ -78,13 +79,8 @@ function SourceTotals({ totals = [] }) {
   return (
     <div className="named-hold-source-totals">
       {totals.map(source => {
-        const pending = Number(source.pending || 0)
-        const active = Number(source.active || 0)
-        const failed = Number(source.failed || 0)
-        const released = Number(source.released || 0)
-        const status = failed ? 'failed' : pending ? 'pending' : active ? 'active' : released ? 'released' : 'not_started'
-        const count = failed || pending || active || released || 0
-        return <StatusBadge key={source.source_key} status={status}>{source.source_label}: {count}</StatusBadge>
+        const { status, breakdown } = summarizeHoldPreservation(source)
+        return <StatusBadge key={source.source_key} status={status}>{source.source_label}: {breakdown}</StatusBadge>
       })}
     </div>
   )
@@ -100,8 +96,9 @@ export default function CaseDetailNamedHoldsTab({
   onHoldDataChanged,
   onSendNtp,
   ntpBusy = false,
+  refreshVersion = 0,
 }) {
-  const holds = useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutationComplete: onHoldDataChanged })
+  const holds = useCaseDetailNamedHolds({ apiBase, caseId, showToast, onMutationComplete: onHoldDataChanged, refreshVersion })
   const [deleteHold, setDeleteHold] = useState(null)
   const [deleteError, setDeleteError] = useState('')
   const [preservationTemplates, setPreservationTemplates] = useState([])
@@ -139,14 +136,9 @@ export default function CaseDetailNamedHoldsTab({
     setBulkCustodianIds([])
     setBulkOpen(false)
   }, [caseId, selectedHold?.id])
-  const sourceColumns = useMemo(() => {
-    const sources = new Map()
-    for (const source of selectedHold?.source_totals || []) sources.set(source.source_key, source)
-    for (const member of selectedHold?.custodians || []) {
-      for (const source of member.preservation_sources || []) sources.set(source.source_key, source)
-    }
-    return [...sources.values()].sort((a, b) => a.source_label.localeCompare(b.source_label))
-  }, [selectedHold])
+  const { columns: sourceColumns, totals: visibleSourceTotals } = useMemo(
+    () => visibleHoldPreservation(selectedHold), [selectedHold],
+  )
 
   useEffect(() => {
     if (!createOpen && !editHold) return
@@ -328,7 +320,7 @@ export default function CaseDetailNamedHoldsTab({
               <summary>Hold workspace details</summary>
               <h5>Preservation</h5>
               <div className="named-hold-preservation-summary">
-                <SourceTotals totals={hold.source_totals} />
+                <SourceTotals totals={visibleSourceTotals} />
                 <HoldTemplateLabel label="Preservation template" name={hold.preservation_template_name || hold.preservation_plan?.name} />
               </div>
               <div className="hold-bulk-toolbar">
@@ -399,7 +391,7 @@ export default function CaseDetailNamedHoldsTab({
         ))}
       </div>
 
-      {bulkOpen && selectedHold && !isReadOnly && <HoldBulkStatusModal hold={selectedHold} members={bulkMembers}
+      {bulkOpen && selectedHold && !isReadOnly && <HoldBulkStatusModal key={sourceColumns.map(source => source.source_key).join("|")} hold={selectedHold} members={bulkMembers}
         sources={sourceColumns} sourceStatusOptions={SOURCE_STATUS_OPTIONS} busy={holds.namedHoldBusy}
         onClose={() => setBulkOpen(false)} onApply={async payload => {
           const result = await holds.bulkUpdateNamedHoldStatus({ ...payload, holdId: selectedHold.id, custodianIds: bulkMembers.map(member => member.custodian_id) })

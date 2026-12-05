@@ -166,7 +166,7 @@ export const AI_DEFAULTS = {
 }
 
 export const BUILT_IN_PRESERVATION = [
-  ['email', 'Email (O365/Google)', true],
+  ['email', 'Email', true],
   ['onedrive', 'OneDrive', true],
   ['gdrive', 'Google Drive', false],
   ['box', 'Box', true],

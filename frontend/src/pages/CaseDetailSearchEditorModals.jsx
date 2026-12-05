@@ -167,7 +167,7 @@ export function SearchAiBuilderModal({ caseId, caseData, custodians, onClose, on
       width={980}
       footer={(
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-          <div style={{ color: '#6b7280', fontSize: 12 }}>
+          <div style={{ color: 'var(--muted, #6b7280)', fontSize: 12 }}>
             Case: <strong>{caseData?.name || '-'}</strong>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -181,13 +181,13 @@ export function SearchAiBuilderModal({ caseId, caseData, custodians, onClose, on
         <Field label="Search requirements / outcomes">
           <textarea
             rows={4}
-            style={{ width: '100%', border: '1px solid #dce0e5', borderRadius: 10, padding: 10 }}
+            style={{ width: '100%', border: '1px solid var(--border, #dce0e5)', borderRadius: 10, padding: 10 }}
             value={objective}
             onChange={(e) => setObjective(e.target.value)}
             placeholder="Enter search requirements/outcomes here. You can enter multiple requirements and the search tool will try to build suggestions."
           />
         </Field>
-        <div style={{ fontSize: 12, color: '#475467' }}>
+        <div style={{ fontSize: 12, color: 'var(--muted, #475467)' }}>
           AI returns one search by default. It only splits into multiple suggestions when your objective contains clearly distinct requirements.
         </div>
       </div>
@@ -198,13 +198,13 @@ export function SearchAiBuilderModal({ caseId, caseData, custodians, onClose, on
           <Button variant="subtle" onClick={toggleAssignAll}>
             {selectedIds.length === sortedCustodians.length ? 'Unassign all custodians' : 'Assign all custodians'}
           </Button>
-          <span style={{ fontSize: 12, color: '#6b7280' }}>{selectedIds.length} selected</span>
+          <span style={{ fontSize: 12, color: 'var(--muted, #6b7280)' }}>{selectedIds.length} selected</span>
         </div>
         <div style={{ minWidth: 280 }}>
           <TextInput placeholder="Filter custodians by name or email" value={filter} onChange={e => setFilter(e.target.value)} />
         </div>
       </div>
-      <div style={{ marginTop: 10, maxHeight: 220, overflow: 'auto', border: '1px solid #e5e7eb', borderRadius: 10, padding: 10 }}>
+      <div style={{ marginTop: 10, maxHeight: 220, overflow: 'auto', border: '1px solid var(--border, #e5e7eb)', borderRadius: 10, padding: 10 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead style={{ background: 'rgba(0,0,0,.03)' }}>
             <tr>
@@ -228,7 +228,7 @@ export function SearchAiBuilderModal({ caseId, caseData, custodians, onClose, on
         </table>
       </div>
 
-      {error ? <div style={{ marginTop: 10, color: '#b91c1c', fontSize: 13 }}>{error}</div> : null}
+      {error ? <div style={{ marginTop: 10, color: 'var(--badge-danger-fg, #b91c1c)', fontSize: 13 }}>{error}</div> : null}
 
       {result && (
         <div style={{ marginTop: 14, borderTop: '1px solid #e5e7eb', paddingTop: 12 }}>
@@ -238,10 +238,10 @@ export function SearchAiBuilderModal({ caseId, caseData, custodians, onClose, on
               <Button variant="primary" onClick={handleCreateAll} disabled={creating}>{creating ? 'Creating...' : 'Create All AI Suggestions'}</Button>
             ) : null}
           </div>
-          {result.summary ? <div style={{ marginTop: 6, color: '#475467', fontSize: 13 }}>{result.summary}</div> : null}
+          {result.summary ? <div style={{ marginTop: 6, color: 'var(--muted, #475467)', fontSize: 13 }}>{result.summary}</div> : null}
           <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
             {(result.suggestions || []).map((s, idx) => (
-              <div key={`ai-search-suggestion-${idx}`} style={{ border: '1px solid #dbe2ea', borderRadius: 10, padding: 10, background: '#f8fafc' }}>
+              <div key={`ai-search-suggestion-${idx}`} style={{ border: '1px solid var(--border, #dbe2ea)', borderRadius: 10, padding: 10, background: 'var(--row-hover, #f8fafc)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <strong>{`Suggestion ${idx + 1}`}</strong>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -250,11 +250,11 @@ export function SearchAiBuilderModal({ caseId, caseData, custodians, onClose, on
                     <Button variant="primary" onClick={() => handleCreateOne(s)} disabled={creating}>{creating ? 'Creating...' : 'Create This AI Search'}</Button>
                   </div>
                 </div>
-                {s.rationale ? <div style={{ marginTop: 6, fontSize: 12, color: '#475467' }}>{s.rationale}</div> : null}
-                <div style={{ marginTop: 6, fontSize: 12, color: '#334155' }}><strong>Custodians:</strong> {suggestionCustodianNames(s)}</div>
+                {s.rationale ? <div style={{ marginTop: 6, fontSize: 12, color: 'var(--muted, #475467)' }}>{s.rationale}</div> : null}
+                <div style={{ marginTop: 6, fontSize: 12, color: 'var(--text, #334155)' }}><strong>Custodians:</strong> {suggestionCustodianNames(s)}</div>
                 <div style={{ marginTop: 8 }}>
                   <div style={{ fontWeight: 600, marginBottom: 4 }}>{searchQueryLabel}</div>
-                  <div style={{ border: '1px solid #dbe2ea', borderRadius: 8, background: '#ffffff', padding: 8, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                  <div style={{ border: '1px solid var(--border, #dbe2ea)', borderRadius: 8, background: 'var(--card, #ffffff)', padding: 8, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                     {String(s.kql || '').trim() || '-'}
                   </div>
                 </div>
@@ -269,7 +269,7 @@ export function SearchAiBuilderModal({ caseId, caseData, custodians, onClose, on
               </div>
             ))}
             {!(result.suggestions || []).length && (
-              <div style={{ color: '#6b7280', fontSize: 13 }}><em>No suggestions returned. Adjust objective/details and try again.</em></div>
+              <div style={{ color: 'var(--muted, #6b7280)', fontSize: 13 }}><em>No suggestions returned. Adjust objective/details and try again.</em></div>
             )}
           </div>
         </div>
@@ -375,24 +375,24 @@ export function SearchModal({ mode, draft, suggestedName, readOnly = false, cust
       <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, minInlineSize: 0 }}>
       <Field label="Search Name">
         <TextInput value={d.name || ''} onChange={e => setD({ ...d, name: e.target.value })} placeholder="e.g., 2025-Yellow-Search 2" />
-        <div style={{ fontSize: 12, color: '#6b7280', marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: 'var(--muted, #6b7280)', marginTop: 4 }}>
           Leave blank to auto-name. You can rename existing searches here to fix duplicates.
         </div>
       </Field>
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
         <div style={{ gridColumn: '1 / -1' }}>
           <Field label="Search overview">
-            <textarea rows={3} style={{width:'100%',border:'1px solid #dce0e5',borderRadius:10,padding:10}} value={d.searchOverview || ''} onChange={e => updateSearchDraftFields({ searchOverview: e.target.value })} />
+            <textarea rows={3} style={{width:'100%',border:'1px solid var(--border, #dce0e5)',borderRadius:10,padding:10}} value={d.searchOverview || ''} onChange={e => updateSearchDraftFields({ searchOverview: e.target.value })} />
           </Field>
         </div>
         <div style={{ gridColumn: '1 / -1' }}>
           <Field label={searchQueryLabel}>
-            <textarea rows={4} style={{width:'100%',border:'1px solid #dce0e5',borderRadius:10,padding:10,fontFamily:'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'}} value={d.providerQuery || ''} onChange={e => updateSearchDraftFields({ providerQuery: e.target.value })} />
+            <textarea rows={4} style={{width:'100%',border:'1px solid var(--border, #dce0e5)',borderRadius:10,padding:10,fontFamily:'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'}} value={d.providerQuery || ''} onChange={e => updateSearchDraftFields({ providerQuery: e.target.value })} />
           </Field>
         </div>
-        <Field label="Keywords"><textarea rows={3} style={{width:'100%',border:'1px solid #dce0e5',borderRadius:10,padding:10}} value={d.keywords || ''} onChange={e => setD({...d, keywords:e.target.value})} /></Field>
-        <Field label="Senders"><textarea rows={2} style={{width:'100%',border:'1px solid #dce0e5',borderRadius:10,padding:10}} value={d.senders || ''} onChange={e => setD({...d, senders:e.target.value})} /></Field>
-        <Field label="Recipients"><textarea rows={2} style={{width:'100%',border:'1px solid #dce0e5',borderRadius:10,padding:10}} value={d.recipients || ''} onChange={e => setD({...d, recipients:e.target.value})} /></Field>
+        <Field label="Keywords"><textarea rows={3} style={{width:'100%',border:'1px solid var(--border, #dce0e5)',borderRadius:10,padding:10}} value={d.keywords || ''} onChange={e => setD({...d, keywords:e.target.value})} /></Field>
+        <Field label="Senders"><textarea rows={2} style={{width:'100%',border:'1px solid var(--border, #dce0e5)',borderRadius:10,padding:10}} value={d.senders || ''} onChange={e => setD({...d, senders:e.target.value})} /></Field>
+        <Field label="Recipients"><textarea rows={2} style={{width:'100%',border:'1px solid var(--border, #dce0e5)',borderRadius:10,padding:10}} value={d.recipients || ''} onChange={e => setD({...d, recipients:e.target.value})} /></Field>
         <Field label="Date From"><TextInput type="date" value={d.dateFrom || ''} onChange={e => setD({...d, dateFrom:e.target.value})} /></Field>
         <Field label="Date To"><TextInput type="date" value={d.dateTo || ''} onChange={e => setD({...d, dateTo:e.target.value})} /></Field>
       </div>
@@ -407,7 +407,7 @@ export function SearchModal({ mode, draft, suggestedName, readOnly = false, cust
           <TextInput placeholder="Search custodians by name or email" value={filter} onChange={e => setFilter(e.target.value)} />
         </div>
       </div>
-      <div style={{ marginTop: 10, maxHeight: 260, overflow: 'auto', border: '1px solid #e5e7eb', borderRadius: 10, padding: 10 }}>
+      <div style={{ marginTop: 10, maxHeight: 260, overflow: 'auto', border: '1px solid var(--border, #e5e7eb)', borderRadius: 10, padding: 10 }}>
         <table style={{ width:'100%', borderCollapse:'collapse' }}>
           <thead style={{ background:'rgba(0,0,0,.03)' }}>
             <tr>

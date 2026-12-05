@@ -655,7 +655,7 @@ def test_hold_updates_audit_readable_before_and_after_details(monkeypatch, db_se
     preservation = events[-1]
     assert preservation["action"] == "case_hold_preservation_update"
     assert preservation["details"]["hold_name"] == "Preservation Hold"
-    assert preservation["details"]["source_label"] == "Email (O365/Google)"
+    assert preservation["details"]["source_label"] == "Email"
     assert preservation["details"]["changes"]["status"] == {
         "old": "not_started",
         "new": "pending",

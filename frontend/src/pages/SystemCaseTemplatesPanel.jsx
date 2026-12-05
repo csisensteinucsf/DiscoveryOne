@@ -1,3 +1,4 @@
+import { useConfirm } from '../components/ConfirmProvider.jsx'
 import useTemplateCreationRequest from '../components/useTemplateCreationRequest.js'
 import { useCallback, useEffect, useState } from 'react'
 import { GripVertical, Plus } from 'lucide-react'
@@ -66,6 +67,7 @@ const responseError = async response => {
 const TEMPLATE_SAVE_TIMEOUT_MS = 20000
 
 export default function SystemCaseTemplatesPanel({ apiBase, isSysAdmin, analystOptions = [], titleStyle }) {
+  const confirm = useConfirm()
   const [templates, setTemplates] = useState([])
   const [editor, setEditor] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -178,7 +180,7 @@ export default function SystemCaseTemplatesPanel({ apiBase, isSysAdmin, analystO
   }
 
   const remove = async template => {
-    if (!window.confirm(`Delete matter template "${template.name}"? Templates already used by a matter must be disabled instead.`)) return
+    if (!await confirm({ title: 'Delete matter template?', description: `Delete "${template.name}"? Templates already used by a matter must be disabled instead.`, destructive: true, confirmLabel: 'Delete' })) return
     setBusy(true)
     const response = await fetch(`${apiBase}/case-templates/${template.id}`, { method: 'DELETE', credentials: 'include' })
     if (!response.ok) setStatus(await responseError(response))

@@ -41,3 +41,39 @@ export async function applyBulkHoldStatus({ apiBase, caseId, holdId, custodianId
   await Promise.all(Array.from({ length: Math.min(3, ids.length) }, worker))
   return { updated: results.filter(result => result.ok), failed: results.filter(result => !result.ok) }
 }
+
+
+// Make mixed statuses explicit instead of showing only the dominant status count.
+export function summarizeHoldPreservation(source) {
+  const entries = [
+    ['active', 'active'], ['pending', 'pending'], ['failed', 'failed'],
+    ['released', 'released'], ['not_started', 'not started'],
+  ]
+  const counts = Object.fromEntries(entries.map(([key]) => [key, Number(source[key] || 0)]))
+  const status = ['failed', 'pending', 'active', 'released'].find(key => counts[key] > 0) || 'not_started'
+  const breakdown = entries.filter(([key]) => counts[key] > 0).map(([key, label]) => counts[key] + ' ' + label).join(', ')
+  return { status, breakdown: breakdown || '0' }
+}
+
+
+// The assigned plan controls the actionable workspace; keep historical rows in the
+// API for preservation detail, exports, and audit tracking.
+export function visibleHoldPreservation(hold) {
+  const sources = new Map()
+  for (const source of hold?.source_totals || []) sources.set(source.source_key, source)
+  for (const member of hold?.custodians || []) {
+    for (const source of member.preservation_sources || []) sources.set(source.source_key, source)
+  }
+  const planKeys = Array.isArray(hold?.preservation_plan?.sources)
+    ? new Set(hold.preservation_plan.sources) : null
+  const options = hold?.preservation_source_options
+  const allowed = Array.isArray(options) ? new Set(options.map(source => source.source_key)) : planKeys
+  for (const option of options || []) {
+    if (!sources.has(option.source_key)) sources.set(option.source_key, option)
+  }
+  const visible = source => !allowed || allowed.has(source.source_key)
+  return {
+    totals: (hold?.source_totals || []).filter(visible),
+    columns: [...sources.values()].filter(visible).sort((a, b) => a.source_label.localeCompare(b.source_label)),
+  }
+}

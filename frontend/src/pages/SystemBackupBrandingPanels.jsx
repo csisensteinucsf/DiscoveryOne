@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import FileDropZone from '../components/FileDropZone.jsx'
 
 export function SystemBackupsPanel({
@@ -185,6 +186,8 @@ export function SystemBrandingPanel({
   setBrandingText,
   saveBrandingText,
   brandingTextSaving,
+  configurationReady,
+  brandingTextStatus,
   deploymentSettings,
   setDeploymentSettings,
   saveDeploymentSettings,
@@ -196,6 +199,8 @@ export function SystemBrandingPanel({
   onSelectLogo,
   onDeleteLogo,
 }) {
+  const original = useRef('')
+  const saveOnBlur = event => { if (event.currentTarget.value !== original.current) void saveBrandingText() }
   if (!active) return null
   if (!isSysAdmin) return adminOnlyCard('Only system administrators can change branding.')
 
@@ -212,7 +217,8 @@ export function SystemBrandingPanel({
             className="input"
             value={brandingText?.app_name || ''}
             onChange={e => setBrandingText(prev => ({ ...(prev || {}), app_name: e.target.value }))}
-            disabled={!canManageBranding || brandingTextSaving}
+            disabled={!configurationReady || !canManageBranding || brandingTextSaving}
+            onFocus={e => { original.current = e.currentTarget.value }} onBlur={saveOnBlur}
             placeholder="DiscoveryOne"
           />
 
@@ -223,15 +229,15 @@ export function SystemBrandingPanel({
             className="input"
             value={brandingText?.app_tagline || ''}
             onChange={e => setBrandingText(prev => ({ ...(prev || {}), app_tagline: e.target.value }))}
-            disabled={!canManageBranding || brandingTextSaving}
+            disabled={!configurationReady || !canManageBranding || brandingTextSaving}
+            onFocus={e => { original.current = e.currentTarget.value }} onBlur={saveOnBlur}
             placeholder="eDiscovery Matter Manager"
           />
 
         </label>
       </div>
-      <button className="btn secondary" onClick={saveBrandingText} disabled={!canManageBranding || brandingTextSaving}>
-        {brandingTextSaving ? 'Saving Brand Text' : 'Save Brand Text'}
-      </button>
+      <span role="status" className="muted">{brandingTextSaving ? 'Saving...' : brandingTextStatus || 'Changes save automatically'}</span>
+      {brandingTextStatus?.startsWith('Unable') && <button type="button" className="btn secondary compact" onClick={saveBrandingText} disabled={brandingTextSaving}>Retry</button>}
       <div style={{ ...labelStyle, marginTop: 24 }}>Deployment Links</div>
 
       <div className="form-grid" style={{ marginBottom: 16 }}>

@@ -188,7 +188,7 @@ export function EditCaseModal({ initial, analysts, requestorOptions, onClose, on
             onChange={e => setForm({ ...form, additional_requestors: e.target.value })}
             placeholder="secondary1@example.com, secondary2@example.com"
           />
-          <div style={{ color: '#6b7280', fontSize: 12, marginTop: 4 }}>
+          <div style={{ color: 'var(--muted, #6b7280)', fontSize: 12, marginTop: 4 }}>
             Primary gets notifications; others can access the matter.
           </div>
         </Field>

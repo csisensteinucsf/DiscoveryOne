@@ -47,7 +47,7 @@ export default function CaseDetailEditCustodianModal({
         </Field>
         <Field label="Email">
           <TextInput value={editing.email || ''} onChange={e => setEditing({ ...editing, email: e.target.value })} disabled={editSaveBusy} />
-          <div style={{ marginTop: 4, fontSize: 12, color: '#6b7280' }}>Person lookup fills in name/email from the selected match. You can edit either field before saving.</div>
+          <div style={{ marginTop: 4, fontSize: 12, color: 'var(--muted, #6b7280)' }}>Person lookup fills in name/email from the selected match. You can edit either field before saving.</div>
         </Field>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
@@ -58,7 +58,7 @@ export default function CaseDetailEditCustodianModal({
           <Badge key={`edit-badge-${idx}`} variant={b.variant} compact title={b.title}>{b.label}</Badge>
         ))}
       </div>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, color: '#475467' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, color: 'var(--muted, #475467)' }}>
         <input
           type="checkbox"
           checked={!!editing.person_lookup_overridden}
@@ -68,11 +68,11 @@ export default function CaseDetailEditCustodianModal({
         Mark as unmatched (needs review)
       </label>
       {editing.name_email_review_required ? (
-        <div style={{ marginTop: 8, fontSize: 12, color: '#92400e' }}>
+        <div style={{ marginTop: 8, fontSize: 12, color: 'var(--badge-warn-fg, #92400e)' }}>
           Name/email review flag: {editing.name_email_review_reason || 'mismatch suspected'}
         </div>
       ) : null}
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 12, color: '#475467' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 12, color: 'var(--muted, #475467)' }}>
         <input
           type="checkbox"
           checked={!!editing.is_claimant}
@@ -90,7 +90,7 @@ export default function CaseDetailEditCustodianModal({
         />
         Mark as claimant (shows claimant badge)
       </label>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 12, color: '#475467' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 12, color: 'var(--muted, #475467)' }}>
         <input
           type="checkbox"
           checked={editingConsentNotRequired}
@@ -118,7 +118,7 @@ export default function CaseDetailEditCustodianModal({
         Consent is implied
       </label>
       {editingConsentIsAwoc ? (
-        <div style={{ marginTop: 6, fontSize: 12, color: '#475467' }}>
+        <div style={{ marginTop: 6, fontSize: 12, color: 'var(--muted, #475467)' }}>
           AWOC is managed by the uploaded AWOC consent document. Remove or replace that document to change this status.
         </div>
       ) : null}
@@ -136,8 +136,8 @@ export default function CaseDetailEditCustodianModal({
         </Field>
       ) : null}
       {editLookupOptions?.matches?.length > 1 && (
-        <div style={{ marginTop: 12, border: '1px solid #e2e8f0', borderRadius: 8, padding: 10, background: '#f8fafc' }}>
-          <div style={{ fontSize: 12, color: '#475467', marginBottom: 6 }}>Select the correct person:</div>
+        <div style={{ marginTop: 12, border: '1px solid var(--border, #e2e8f0)', borderRadius: 8, padding: 10, background: 'var(--row-hover, #f8fafc)' }}>
+          <div style={{ fontSize: 12, color: 'var(--muted, #475467)', marginBottom: 6 }}>Select the correct person:</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {editLookupOptions.matches.map((m, idx) => {
               const selected = editLookupOptions.selection === idx
@@ -157,7 +157,7 @@ export default function CaseDetailEditCustodianModal({
                   />
                   <div>
                     <div style={{ fontWeight: 600 }}>{lookupPersonName(m)}{personId ? ` (${personId})` : ''}</div>
-                    <div style={{ fontSize: 12, color: '#475467' }}>
+                    <div style={{ fontSize: 12, color: 'var(--muted, #475467)' }}>
                       {m.department_name ? `Dept: ${m.department_name}` : 'Dept: -'}
                       {end ? <> | End: <span style={{ color: employmentEndDateColor({ employment_end_date: end }), fontWeight: 700 }}>{end}</span></> : ''}
                       {m.email ? ` | Email: ${m.email}` : ''}

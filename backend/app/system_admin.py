@@ -971,6 +971,8 @@ def sys_update_ntp(
     if not is_sys_admin(actor):
         raise HTTPException(status_code=403, detail="Admin privileges required")
     archive_bcc_address = (str(payload.archive_bcc_address or "")).strip().lower()
+    if payload.archive_copy_required and not archive_bcc_address:
+        raise HTTPException(status_code=422, detail="Configure an Archive BCC address before requiring archive copy delivery")
     if archive_bcc_address:
         try:
             archive_bcc_address = validate_email(

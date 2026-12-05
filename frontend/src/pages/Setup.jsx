@@ -425,7 +425,7 @@ export default function Setup({ apiBase = '/api' }) {
                 <div><strong style={{ color: 'var(--fg,#111827)' }}>App name:</strong> {form.app_name || 'DiscoveryOne'}</div>
                 <div><strong style={{ color: 'var(--fg,#111827)' }}>Tagline:</strong> {form.app_tagline || 'None'}</div>
                 <div><strong style={{ color: 'var(--fg,#111827)' }}>Logo:</strong> {logoFile?.name || 'Default D1 logo'}</div>
-                <div><strong style={{ color: 'var(--fg,#111827)' }}>Case naming:</strong> {CASE_NAMING_OPTIONS.find(([mode]) => mode === form.case_naming?.mode)?.[1] || 'Use Legal Matter Name'}</div>
+                <div><strong style={{ color: 'var(--fg,#111827)' }}>Matter naming:</strong> {CASE_NAMING_OPTIONS.find(([mode]) => mode === form.case_naming?.mode)?.[1] || 'Use Legal Matter Name'}</div>
                 <div><strong style={{ color: 'var(--fg,#111827)' }}>Preservation:</strong> {preservationPayload.filter(item => item.enabled).map(item => item.label).join(', ') || 'None selected'}</div>
                 <div><strong style={{ color: 'var(--fg,#111827)' }}>Person lookup:</strong> {form.enabled_integrations.person_lookup ? form.integrations.person_lookup_provider : 'Disabled'}</div>
                 <div><strong style={{ color: 'var(--fg,#111827)' }}>SMTP:</strong> {form.enabled_integrations.smtp ? `${form.smtp?.host || 'missing host'}:${form.smtp?.port || 587}` : 'Disabled'}</div>

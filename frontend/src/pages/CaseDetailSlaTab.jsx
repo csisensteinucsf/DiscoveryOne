@@ -12,13 +12,13 @@ export default function CaseDetailSlaTab({ slaLoading, slaError, slaStatus }) {
                 <div style={{ display: 'grid', gap: 8 }}>
                   <div style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: 10 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <strong>NTP acknowledgements</strong>
+                      <strong>NTP acknowledgments</strong>
                       <Badge variant={slaStatus.ntp_overdue.length ? 'warn' : 'success'} compact>
                         {slaStatus.ntp_overdue.length ? `${slaStatus.ntp_overdue.length} overdue` : 'On track'}
                       </Badge>
                     </div>
                     <div style={{ fontSize: 12, color: '#6b7280', marginTop: 4 }}>
-                      SLA: {slaStatus?.config?.ntp_ack_days || 7} day acknowledgement from send.
+                      SLA: {slaStatus?.config?.ntp_ack_days || 7} day acknowledgment from send.
                     </div>
                     {slaStatus.ntp_overdue.length ? (
                       <ul style={{ margin: '8px 0 0', paddingLeft: 16, color: '#991b1b', fontSize: 13 }}>

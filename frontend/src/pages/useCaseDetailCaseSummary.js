@@ -29,15 +29,15 @@ export function useCaseDetailCaseSummary({ apiBase, caseId, showToast }) {
         data = null
       }
       if (!res.ok) {
-        const detail = (data && typeof data === 'object' ? data.detail : null) || raw || 'Unable to load case summary'
+        const detail = (data && typeof data === 'object' ? data.detail : null) || raw || 'Unable to load matter summary'
         throw new Error(detail)
       }
       if (!data || typeof data !== 'object') {
-        throw new Error('Invalid case summary response')
+        throw new Error('Invalid matter summary response')
       }
       setCaseSummary(prev => ({ ...prev, loading: false, error: null, data }))
     } catch (err) {
-      setCaseSummary(prev => ({ ...prev, loading: false, error: err?.message || 'Unable to load case summary' }))
+      setCaseSummary(prev => ({ ...prev, loading: false, error: err?.message || 'Unable to load matter summary' }))
     }
   }, [apiBase, caseId])
 
@@ -62,13 +62,13 @@ export function useCaseDetailCaseSummary({ apiBase, caseId, showToast }) {
         data = null
       }
       if (!res.ok) {
-        const detail = (data && typeof data === 'object' ? data.detail : null) || raw || 'Unable to email case summary'
+        const detail = (data && typeof data === 'object' ? data.detail : null) || raw || 'Unable to email matter summary'
         throw new Error(detail)
       }
       const recipient = (data && typeof data === 'object' ? data.recipient : '') || ''
-      showToast(recipient ? `Case summary emailed to ${recipient}.` : 'Case summary emailed to your account.', { variant: 'success' })
+      showToast(recipient ? `Matter summary emailed to ${recipient}.` : 'Matter summary emailed to your account.', { variant: 'success' })
     } catch (err) {
-      showToast(err?.message || 'Unable to email case summary', { variant: 'error' })
+      showToast(err?.message || 'Unable to email matter summary', { variant: 'error' })
     } finally {
       setCaseSummary(prev => ({ ...prev, emailing: false }))
     }

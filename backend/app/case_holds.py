@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, selectinload
 
+from .preservation_catalog import source_display_label
 from . import models, preservation_provider, schemas
 from .audit import log_event
 from .preservation_templates import template_by_name
@@ -15,6 +16,7 @@ from .case_source_holds import sync_hold_or_raise
 from .database import get_db
 from .hold_source_provider import hold_source_automation_ready
 from .hold_workflows import (
+    _refresh_legacy_ntp,
     set_membership_consent_status,
     set_membership_ntp_status,
     set_membership_preservation_status,
@@ -124,8 +126,9 @@ def _source_automation_ready(key: str) -> bool:
     return hold_source_automation_ready(normalized)
 
 
-def _initial_preservation_sources(hold: models.CaseHold) -> list[tuple[str, str, str]]:
-    plan = template_by_name(hold.preservation_template_name)
+def _initial_preservation_sources(hold: models.CaseHold, *, plan=None) -> list[tuple[str, str, str]]:
+    if plan is None:
+        plan = template_by_name(hold.preservation_template_name)
     selected = {source_key(key) for key in (plan or {}).get("sources", [])}
     rows = []
     seen = set()
@@ -137,12 +140,13 @@ def _initial_preservation_sources(hold: models.CaseHold) -> list[tuple[str, str,
     return rows
 
 
-def _apply_preservation_plan(db: Session, hold: models.CaseHold) -> None:
+def _apply_preservation_plan(db: Session, hold: models.CaseHold, *, plan=None, source_keys=None) -> None:
     """Queue untouched sources in this hold only; never copy aggregate statuses."""
+    planned = _initial_preservation_sources(hold, plan=plan)
     for membership in hold.custodian_memberships or []:
         existing = {row.source_key: row for row in membership.preservation_sources}
-        for key, label, status in _initial_preservation_sources(hold):
-            if status != "pending":
+        for key, label, status in planned:
+            if status != "pending" or (source_keys is not None and key not in source_keys):
                 continue
             row = existing.get(key)
             if row is None:
@@ -189,6 +193,7 @@ def _create_membership(
                 status=status,
             )
         )
+    _refresh_legacy_ntp(db, custodian.id)
     return membership
 
 
@@ -265,7 +270,7 @@ def _serialize_hold(hold: models.CaseHold) -> dict:
             item = {
                 "id": source.id,
                 "source_key": source.source_key,
-                "source_label": source.source_label,
+                "source_label": source_display_label(source.source_key, source.source_label),
                 "status": source.status,
                 "automation_ready": _source_automation_ready(source.source_key),
                 "provider_reference": source.provider_reference,
@@ -275,7 +280,7 @@ def _serialize_hold(hold: models.CaseHold) -> dict:
             sources.append(item)
             aggregate = source_totals.setdefault(
                 source.source_key,
-                {"source_key": source.source_key, "source_label": source.source_label},
+                {"source_key": source.source_key, "source_label": source_display_label(source.source_key, source.source_label)},
             )
             aggregate[source.status] = int(aggregate.get(source.status, 0)) + 1
 
@@ -333,6 +338,16 @@ def _serialize_hold(hold: models.CaseHold) -> dict:
             }
         )
 
+    plan = template_by_name(hold.preservation_template_name)
+    source_options = None
+    if plan is not None:
+        labels = {source_key(key): source_display_label(key, label)
+                  for key, _field, label in configured_hold_catalog(enabled_only=False)}
+        source_options = [
+            {"source_key": key, "source_label": labels.get(key, key)}
+            for key in sorted({source_key(value) for value in plan.get("sources", [])})
+        ]
+
     return {
         "id": hold.id,
         "case_id": hold.case_id,
@@ -342,7 +357,8 @@ def _serialize_hold(hold: models.CaseHold) -> dict:
         "sort_order": hold.sort_order,
         "ntp_template_name": hold.ntp_template_name,
         "preservation_template_name": hold.preservation_template_name,
-        "preservation_plan": template_by_name(hold.preservation_template_name),
+        "preservation_plan": plan,
+        "preservation_source_options": source_options,
         "created_at": hold.created_at,
         "updated_at": hold.updated_at,
         "closed_at": hold.closed_at,
@@ -398,6 +414,8 @@ def create_case_hold(
     user: models.User = Depends(get_current_user),
 ):
     _case_for_user(db, case_id, user, editable=True)
+    if payload.ntp_template_name and not db.query(models.NTPTemplate.id).filter(models.NTPTemplate.name == payload.ntp_template_name.strip()).first():
+        raise HTTPException(422, "NTP template not found")
     if payload.preservation_template_name and not template_by_name(payload.preservation_template_name):
         raise HTTPException(422, "Preservation template not found")
     existing = db.query(models.CaseHold.name).filter(models.CaseHold.case_id == case_id).all()
@@ -471,6 +489,9 @@ def update_case_hold(
         if duplicate:
             raise HTTPException(status_code=409, detail="A hold with this name already exists")
         hold.name = name
+    if "ntp_template_name" in fields and payload.ntp_template_name and payload.ntp_template_name != hold.ntp_template_name:
+        if not db.query(models.NTPTemplate.id).filter(models.NTPTemplate.name == payload.ntp_template_name.strip()).first():
+            raise HTTPException(422, "NTP template not found")
     for field in ("description", "ntp_template_name", "preservation_template_name"):
         if field in fields:
             value = getattr(payload, field)
@@ -482,6 +503,10 @@ def update_case_hold(
         hold.closed_at = datetime.now(timezone.utc) if payload.status in {"released", "closed"} else None
 
     db.add(hold)
+    db.flush()
+    if "status" in fields:
+        for membership in hold.custodian_memberships:
+            _refresh_legacy_ntp(db, membership.custodian_id)
     db.commit()
     log_event(
         db,
@@ -578,6 +603,8 @@ def remove_hold_custodian(
         raise HTTPException(status_code=404, detail="Custodian is not assigned to this hold")
     hold_name = membership.hold.name if membership.hold else None
     db.delete(membership)
+    db.flush()
+    _refresh_legacy_ntp(db, custodian_id)
     db.commit()
     log_event(
         db,
@@ -741,7 +768,7 @@ def update_hold_preservation(
             "hold_name": membership.hold.name if membership.hold else None,
             "custodian_id": custodian_id,
             "source": key,
-            "source_label": record.source_label,
+            "source_label": source_display_label(record.source_key, record.source_label),
             "status": record.status,
             "changes": {
                 field: {"old": before[field], "new": after[field]}

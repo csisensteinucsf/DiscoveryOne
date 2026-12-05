@@ -244,6 +244,8 @@ def _strip_tags(value: str) -> str:
 
 
 def _render_bodies(template_text: str, context: Dict[str, str]) -> tuple[str, str]:
+    ack_url = (context.get("ack_link_url") or context.get("ack_link") or "").strip()
+    has_ack_link = "{{ack_link}}" in (template_text or "") or "{{ack_link_url}}" in (template_text or "")
     rendered = _render_template(template_text, context)
     candidate = rendered.strip()
     has_markup = bool(re.search(r"<[^>]+>", candidate))
@@ -253,6 +255,13 @@ def _render_bodies(template_text: str, context: Dict[str, str]) -> tuple[str, st
     else:
         text_body = _sanitize_template_html(candidate)
         html_body = _sanitize_template_html(text_body.replace("\n", "<br />"))
+    if ack_url and has_ack_link:
+        escaped_url = html.escape(ack_url, quote=True)
+        if f'href="{escaped_url}"' not in html_body:
+            html_body += _sanitize_template_html(f'<p>Please acknowledge receipt: <a href="{escaped_url}">Acknowledge notice</a></p>')
+        # Plain-text readers need the actual token-bearing link, not the display label.
+        if ack_url not in html.unescape(text_body):
+            text_body += "\n\nAcknowledge receipt: " + ack_url
     return text_body, html_body
 
 

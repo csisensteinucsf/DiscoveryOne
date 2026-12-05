@@ -1,73 +1,19 @@
 export function Field({ label, children, hint }) {
-  return (
-    <label style={{ display: 'block', marginBottom: 12 }}>
-      <div style={{ fontSize: 13, color: '#334155', marginBottom: 6 }}>{label}</div>
-      {children}
-      {hint ? <div style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>{hint}</div> : null}
-    </label>
-  )
+  return <label className="d1-form-field">
+    <span className="d1-form-field__label">{label}</span>
+    {children}
+    {hint ? <span className="d1-form-field__hint">{hint}</span> : null}
+  </label>
 }
-export function TextInput({ style, onFocus, onBlur, ...props }) {
-  return (
-    <input
-      {...props}
-      style={{
-        width: '100%',
-        padding: '10px 12px',
-        borderRadius: 10,
-        border: '1px solid #dce0e5',
-        outline: 'none',
-        boxShadow: '0 1px 0 rgba(0,0,0,0.02) inset',
-        ...style,
-      }}
-      onFocus={(e) => {
-        e.currentTarget.style.borderColor = '#3b82f6'
-        if (typeof onFocus === 'function') onFocus(e)
-      }}
-      onBlur={(e) => {
-        e.currentTarget.style.borderColor = '#dce0e5'
-        if (typeof onBlur === 'function') onBlur(e)
-      }}
-    />
-  )
+export function TextInput({ className, ...props }) {
+  return <input {...props} className={['input', 'd1-form-input', className].filter(Boolean).join(' ')} />
 }
-export function Select(props) {
-  return (
-    <select
-      {...props}
-      style={{
-        width: '100%',
-        padding: '10px 12px',
-        borderRadius: 10,
-        border: '1px solid var(--border, #dce0e5)',
-        outline: 'none',
-        background: 'var(--card, #ffffff)',
-        color: 'var(--text, #0f172a)',
-        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04)',
-      }}
-      onFocus={(e) => (e.currentTarget.style.borderColor = 'var(--accent, #3b82f6)')}
-      onBlur={(e) => (e.currentTarget.style.borderColor = 'var(--border, #dce0e5)')}
-    />
-  )
+export function Select({ className, ...props }) {
+  return <select {...props} className={['input', 'd1-form-input', className].filter(Boolean).join(' ')} />
 }
-export function Button({ children, variant = 'primary', className, ...rest }) {
-  const base = {
-    padding: '10px 14px',
-    borderRadius: 12,
-    border: '1px solid transparent',
-    cursor: 'pointer',
-    fontWeight: 500,
-    transition: 'background-color 120ms ease, border-color 120ms ease, color 120ms ease',
-  }
-  const styles = {
-    primary: { ...base, background: '#2563eb', color: '#f8fafc', border: '1px solid #1d4ed8' },
-    ghost: { ...base, background: '#f8fafc', color: '#1d4ed8', border: '1px solid #d0d7e2' },
-    danger: { ...base, background: '#ef4444', color: 'white', border: '1px solid #dc2626' },
-    subtle: { ...base, background: '#eef2f7', color: '#0f172a', border: '1px solid #d8dee9' }
-  }
-  const props = { ...rest }
-  if (!props.type) props.type = 'button'
-  return <button {...props} className={className} style={styles[variant] || styles.primary}>{children}</button>
+export function Button({ children, variant = 'primary', className, type = 'button', ...props }) {
+  const appearance = variant === 'subtle' ? 'secondary' : variant
+  return <button {...props} type={type} className={['btn', appearance, 'd1-form-button', className].filter(Boolean).join(' ')}>{children}</button>
 }
 export function ConsentButton({ children, variant = 'secondary', className, type = 'button', ...props }) {
   return <button {...props} type={type} className={['btn', variant, className].filter(Boolean).join(' ')}>{children}</button>

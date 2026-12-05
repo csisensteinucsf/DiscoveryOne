@@ -143,7 +143,7 @@ function StructuredSearchFields({
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 12 }}>
       {!!form.searches?.length && (
-        <div style={{ gridColumn: '1 / -1', border: '1px solid #dbe2ea', borderRadius: 10, padding: 12, background: '#f8fafc' }}>
+        <div style={{ gridColumn: '1 / -1', border: '1px solid var(--border, #dbe2ea)', borderRadius: 10, padding: 12, background: 'var(--row-hover, #f8fafc)' }}>
           <div style={{ fontWeight: 600, marginBottom: 8 }}>Queued search requests ({form.searches.length})</div>
           <div style={{ display: 'grid', gap: 8 }}>
             {form.searches.map((entry, idx) => (
@@ -194,7 +194,7 @@ function StructuredSearchFields({
 
 function QueuedSearchCard({ entry, index, setForm, setSearchRequestsFinalized }) {
   return (
-    <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: 10, background: '#fff' }}>
+    <div style={{ border: '1px solid var(--border, #e5e7eb)', borderRadius: 8, padding: 10, background: 'var(--card, #fff)' }}>
       <div style={{ fontSize: 12, color: '#475569', marginBottom: 6 }}>Search request {index + 1}</div>
       <div style={{ whiteSpace: 'pre-wrap', color: '#111827', fontSize: 13 }}>
         {[
